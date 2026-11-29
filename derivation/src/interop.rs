@@ -73,7 +73,7 @@ impl InteropDerivation {
         kona_proof::block_on(self.run(target_chain_id, oracle))
     }
 
-    /// Advance the superchain state transition from the agreed pre-state to the claimed timestamp.
+    /// [`Self::run_transitions`] plus the tracked chain's head.
     ///
     /// The preimage maker awaits this directly; [`Self::verify`] is for the no-std light client.
     pub async fn run<C: Comms>(
@@ -81,6 +81,27 @@ impl InteropDerivation {
         target_chain_id: u64,
         oracle: C,
     ) -> Result<InteropVerifyResult, Error> {
+        let (super_root, target_l1_origin) = self
+            .run_transitions(target_chain_id, oracle.clone())
+            .await?;
+        let target_header = resolve_target_header(oracle, &super_root, target_chain_id).await?;
+        Ok(InteropVerifyResult {
+            super_root,
+            target_header,
+            target_l1_origin,
+        })
+    }
+
+    /// Advance the superchain state transition from the agreed pre-state to the claimed timestamp.
+    ///
+    /// Split out from [`Self::run`] for the preimage maker: the kona host resolves output root
+    /// lookups against one super root timestamp per run, so the head lookup that follows the
+    /// last transition has to be collected separately.
+    pub async fn run_transitions<C: Comms>(
+        &self,
+        target_chain_id: u64,
+        oracle: C,
+    ) -> Result<(SuperRoot, Option<u64>), Error> {
         let oracle_for_preimage = oracle.clone();
         let oracle = Arc::new(oracle);
 
@@ -150,14 +171,7 @@ impl InteropDerivation {
             return Err(Error::StateTransitionFailed);
         };
 
-        let target_header =
-            fetch_target_header(oracle, &boot.rollup_configs, &super_root, target_chain_id).await?;
-
-        Ok(InteropVerifyResult {
-            super_root,
-            target_header,
-            target_l1_origin,
-        })
+        Ok((super_root, target_l1_origin))
     }
 }
 
