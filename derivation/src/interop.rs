@@ -252,6 +252,25 @@ async fn sub_transition<C: Comms>(
     })
 }
 
+/// [`fetch_target_header`] for a caller that only wants that lookup.
+///
+/// The preimage maker drives the host one super root step at a time, and this lookup belongs
+/// to the step after the last one, so it has to be collected on its own.
+pub async fn resolve_target_header<C: Comms>(
+    oracle: C,
+    super_root: &SuperRoot,
+    target_chain_id: u64,
+) -> Result<alloy_consensus::Header, Error> {
+    let oracle = Arc::new(oracle);
+    let chain_ids = super_root
+        .output_roots
+        .iter()
+        .map(|r| r.chain_id)
+        .collect::<Vec<_>>();
+    let rollup_configs = load_rollup_configs(oracle.as_ref(), &chain_ids).await?;
+    fetch_target_header(oracle, &rollup_configs, super_root, target_chain_id).await
+}
+
 async fn fetch_target_header<C: Comms>(
     oracle: Arc<C>,
     rollup_configs: &HashMap<u64, RollupConfig>,
