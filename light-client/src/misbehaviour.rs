@@ -514,6 +514,8 @@ impl<const SYNC_COMMITTEE_SIZE: usize> L2FutureMisbehaviour<SYNC_COMMITTEE_SIZE>
 pub struct L2PastMisbehaviour<const SYNC_COMMITTEE_SIZE: usize> {
     resolved: ResolvedData<SYNC_COMMITTEE_SIZE>,
     l2_header_history: L2HeaderHistory,
+    /// The preimage of the trusted ConsensusState's super root.
+    trusted_super_root_proof: SuperRootProof,
 }
 
 impl<const SYNC_COMMITTEE_SIZE: usize> L2PastMisbehaviour<SYNC_COMMITTEE_SIZE> {
@@ -524,7 +526,7 @@ impl<const SYNC_COMMITTEE_SIZE: usize> L2PastMisbehaviour<SYNC_COMMITTEE_SIZE> {
         fault_dispute_game_config: &FaultDisputeGameConfig,
         l1_cons_state: &L1ConsensusState,
         chain_id: u64,
-        consensus_output_root: B256,
+        consensus_super_root: B256,
     ) -> Result<(), Error> {
         self.resolved
             .latest_l1_header
@@ -534,6 +536,16 @@ impl<const SYNC_COMMITTEE_SIZE: usize> L2PastMisbehaviour<SYNC_COMMITTEE_SIZE> {
         self.resolved
             .fault_dispute_game_factory_proof
             .verify_resolved_status(fault_dispute_game_config, &self.resolved.super_root_proof)?;
+
+        // Ensure the supplied super root preimage is the one the consensus state commits to
+        let trusted_super_root = self.trusted_super_root_proof.root_claim();
+        if trusted_super_root != consensus_super_root {
+            return Err(Error::UnexpectedTrustedSuperRoot(
+                trusted_super_root,
+                consensus_super_root,
+            ));
+        }
+        let consensus_output_root = self.trusted_super_root_proof.output_root(chain_id)?;
 
         // Ensure the headers for calculating contradict output can be traversed from consensus state
         let trusted_output_root = self.l2_header_history.first.compute_output_root()?;
@@ -692,6 +704,7 @@ impl<const SYNC_COMMITTEE_SIZE: usize> TryFrom<RawL2Misbehaviour>
                         latest_l1_header,
                     },
                     l2_header_history,
+                    trusted_super_root_proof: SuperRootProof::new(raw.trusted_super_root_proof)?,
                 }),
             })
         }
@@ -1170,6 +1183,7 @@ mod test {
                 revision_height: 1,
             }),
             super_root_proof: default_super_root_proof().as_bytes().to_vec(),
+            trusted_super_root_proof: default_super_root_proof().as_bytes().to_vec(),
             fault_dispute_game_proof: Some(RawFaultDisputeGameProof {
                 state_root: [0u8; 32].into(),
                 dispute_game_factory_account: Some(RawAccountUpdate {

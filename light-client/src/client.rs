@@ -392,7 +392,8 @@ mod test {
             ConsensusState {
                 storage_root: Default::default(),
                 timestamp: Time::now(),
-                output_root: Default::default(),
+                super_root: Default::default(),
+                super_root_timestamp: Default::default(),
                 l1_slot: Default::default(),
                 l1_current_sync_committee: Default::default(),
                 l1_next_sync_committee: Default::default(),

@@ -18,18 +18,20 @@ rlp = { version = "0.5.2", default-features = false }
 prost = { version = "0.11", default-features = false }
 
 # Kona
-# kona-node/v1.11.0 (72fcf9479ea7ee1105b823d23da8bf58ba58136d). Pinned by commit because upstream
-# tagged v1.11.0 on top of the v1.11.0-rc.1 tag object and cargo peels only one level,
-# so the tag name does not resolve to a commit.
-kona-client = { git="https://github.com/ethereum-optimism/optimism", rev= "72fcf9479ea7ee1105b823d23da8bf58ba58136d", default-features = false }
-kona-proof = { git="https://github.com/ethereum-optimism/optimism", rev= "72fcf9479ea7ee1105b823d23da8bf58ba58136d", default-features = false }
-kona-preimage = {git="https://github.com/ethereum-optimism/optimism", rev= "72fcf9479ea7ee1105b823d23da8bf58ba58136d", default-features = false }
-kona-executor = { git="https://github.com/ethereum-optimism/optimism", rev= "72fcf9479ea7ee1105b823d23da8bf58ba58136d", default-features = false }
-kona-driver = { git="https://github.com/ethereum-optimism/optimism", rev= "72fcf9479ea7ee1105b823d23da8bf58ba58136d", default-features = false }
-kona-genesis = { git="https://github.com/ethereum-optimism/optimism", rev= "72fcf9479ea7ee1105b823d23da8bf58ba58136d", default-features = false }
-kona-protocol = { git="https://github.com/ethereum-optimism/optimism", rev= "72fcf9479ea7ee1105b823d23da8bf58ba58136d", default-features = false }
-kona-derive = { git="https://github.com/ethereum-optimism/optimism", rev= "72fcf9479ea7ee1105b823d23da8bf58ba58136d", default-features = false }
-kona-registry = { git="https://github.com/ethereum-optimism/optimism", rev= "72fcf9479ea7ee1105b823d23da8bf58ba58136d", default-features = false }
+# kona-client/v1.10.0-rc.1 (66dffd81bd4a1f2ccf87cc1f6ab73fcacc4a1cc1). Pinned by commit because
+# upstream tags several components on the same commit through tag objects and cargo peels only
+# one level, so the tag name does not resolve to a commit.
+kona-client = { git="https://github.com/ethereum-optimism/optimism", rev= "66dffd81bd4a1f2ccf87cc1f6ab73fcacc4a1cc1", default-features = false }
+kona-proof = { git="https://github.com/ethereum-optimism/optimism", rev= "66dffd81bd4a1f2ccf87cc1f6ab73fcacc4a1cc1", default-features = false }
+kona-proof-interop = { git="https://github.com/ethereum-optimism/optimism", rev= "66dffd81bd4a1f2ccf87cc1f6ab73fcacc4a1cc1", default-features = false }
+kona-interop = { git="https://github.com/ethereum-optimism/optimism", rev= "66dffd81bd4a1f2ccf87cc1f6ab73fcacc4a1cc1", default-features = false }
+kona-preimage = {git="https://github.com/ethereum-optimism/optimism", rev= "66dffd81bd4a1f2ccf87cc1f6ab73fcacc4a1cc1", default-features = false }
+kona-executor = { git="https://github.com/ethereum-optimism/optimism", rev= "66dffd81bd4a1f2ccf87cc1f6ab73fcacc4a1cc1", default-features = false }
+kona-driver = { git="https://github.com/ethereum-optimism/optimism", rev= "66dffd81bd4a1f2ccf87cc1f6ab73fcacc4a1cc1", default-features = false }
+kona-genesis = { git="https://github.com/ethereum-optimism/optimism", rev= "66dffd81bd4a1f2ccf87cc1f6ab73fcacc4a1cc1", default-features = false }
+kona-protocol = { git="https://github.com/ethereum-optimism/optimism", rev= "66dffd81bd4a1f2ccf87cc1f6ab73fcacc4a1cc1", default-features = false }
+kona-derive = { git="https://github.com/ethereum-optimism/optimism", rev= "66dffd81bd4a1f2ccf87cc1f6ab73fcacc4a1cc1", default-features = false }
+kona-registry = { git="https://github.com/ethereum-optimism/optimism", rev= "66dffd81bd4a1f2ccf87cc1f6ab73fcacc4a1cc1", default-features = false }
 
 # Ethereum-IBC
 ethereum-consensus = { git = "https://github.com/datachainlab/ethereum-light-client-rs", rev = "v0.3.0", default-features = false }
@@ -41,7 +43,8 @@ ethereum-light-client-proto = { git = "https://github.com/datachainlab/ethereum-
 alloy-consensus = { version = "2.0.5", default-features = false }
 alloy-primitives = { version = "1.6.0", default-features = false }
 alloy-eips = { version = "2.0.5", default-features = false }
-alloy-op-evm = { git = "https://github.com/ethereum-optimism/optimism", rev = "72fcf9479ea7ee1105b823d23da8bf58ba58136d", default-features = false }
+alloy-rlp = { version = "0.3.16", default-features = false }
+alloy-op-evm = { git = "https://github.com/ethereum-optimism/optimism", rev = "66dffd81bd4a1f2ccf87cc1f6ab73fcacc4a1cc1", default-features = false }
 
 # Cryptography
 sha2 = { version = "0.10.8", default-features = false }

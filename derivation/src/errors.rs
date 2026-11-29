@@ -60,4 +60,22 @@ pub enum Error {
     UnexpectedLocalPreimageKey(PreimageKey),
     #[error("UnexpectedBlobSidecarLength: size={0}")]
     UnexpectedBlobSidecarLength(usize),
+    #[error("UnexpectedClaimedTimestamp: agreed={0}, claimed={1}")]
+    UnexpectedClaimedTimestamp(u64, u64),
+    #[error("MissingRollupConfig: chain_id={0}")]
+    MissingRollupConfig(u64),
+    #[error("MissingTargetChain: chain_id={0}")]
+    MissingTargetChain(u64),
+    #[error("InconsistentL1ChainId")]
+    InconsistentL1ChainId,
+    #[error("StateTransitionFailed")]
+    StateTransitionFailed,
+    #[error("ExhaustedL1DataSource: chain_id={0}, l2_block_number={1}")]
+    ExhaustedL1DataSource(u64, u64),
+    #[error("UnknownOutputVersion: version={0}")]
+    UnknownOutputVersion(B256),
+    #[error("RlpError: err={0:?}")]
+    RlpError(alloy_rlp::Error),
+    #[error("ConsolidationError: err={0:?}")]
+    ConsolidationError(kona_proof_interop::ConsolidationError),
 }

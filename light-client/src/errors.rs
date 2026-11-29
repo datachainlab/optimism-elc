@@ -11,7 +11,7 @@ use ethereum_consensus::types::Address;
 use ethereum_light_client_types::errors::Error as EthLightClientTypesError;
 use ethereum_light_client_verifier::errors::Error as L1VerifyError;
 use light_client::types::{ClientId, Height, TimeError, TypeError};
-use optimism_derivation::derivation::Derivation;
+use optimism_derivation::interop::InteropDerivation;
 
 #[derive(thiserror::Error, Debug)]
 pub enum Error {
@@ -57,8 +57,8 @@ pub enum Error {
     // ConsState error
     #[error("UnexpectedConsensusStorageRoot: err={0:?}")]
     UnexpectedConsensusStorageRoot(TryFromSliceError),
-    #[error("UnexpectedOutputRoot: err={0:?}")]
-    UnexpectedOutputRoot(TryFromSliceError),
+    #[error("UnexpectedSuperRoot: err={0:?}")]
+    UnexpectedSuperRoot(TryFromSliceError),
     #[error("MissingTrustLevel")]
     MissingTrustLevel,
     #[error("MissingForkParameters")]
@@ -81,12 +81,14 @@ pub enum Error {
     MissingAccountUpdate,
     #[error("UnexpectedEmptyDerivations")]
     UnexpectedEmptyDerivations,
+    #[error("UnexpectedTrustedSuperRoot: request={0:?} consensus={1:?}")]
+    UnexpectedTrustedSuperRoot(B256, B256),
     #[error("UnexpectedTrustedOutputRoot: request={0:?} consensus={1:?}")]
     UnexpectedTrustedOutputRoot(B256, B256),
-    #[error("UnexpectedAgreedL2HeadOutput: err={0:?}")]
-    UnexpectedAgreedL2HeadOutput(TryFromSliceError),
-    #[error("UnexpectedL2OutputRoot: err={0:?}")]
-    UnexpectedL2OutputRoot(TryFromSliceError),
+    #[error("UnexpectedAgreedPreState: err={0:?}")]
+    UnexpectedAgreedPreState(TryFromSliceError),
+    #[error("UnexpectedClaimedPostState: err={0:?}")]
+    UnexpectedClaimedPostState(TryFromSliceError),
     #[error("L1VerifyUpdatesError: err={0:?}")]
     L1VerifyUpdatesError(L1VerifyError),
     #[error("L1ConsensusError: err={0:?}")]
@@ -96,7 +98,7 @@ pub enum Error {
     #[error("L1HeaderDeterministicToLatestVerifyError: index={0}, prev_updated_as_next={1:?} prev={2:?}, err={3:?}")]
     L1HeaderDeterministicToLatestVerifyError(usize, bool, L1ConsensusState, Box<Error>),
     #[error("DerivationError: derivation={0:?}, preimage_size={1:?} err={2:?}")]
-    DerivationError(Derivation, usize, optimism_derivation::errors::Error),
+    DerivationError(InteropDerivation, usize, optimism_derivation::errors::Error),
     #[error("ProtoMissingFieldError: field={0}")]
     ProtoMissingFieldError(String),
     #[error("ZeroL1ExecutionBlockNumberError")]

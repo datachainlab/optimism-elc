@@ -86,11 +86,11 @@ pub struct L1Header {
 #[derive(Clone, PartialEq, ::prost::Message)]
 pub struct Derivation {
     #[prost(bytes = "vec", tag = "1")]
-    pub agreed_l2_output_root: ::prost::alloc::vec::Vec<u8>,
+    pub agreed_pre_state: ::prost::alloc::vec::Vec<u8>,
     #[prost(bytes = "vec", tag = "2")]
-    pub l2_output_root: ::prost::alloc::vec::Vec<u8>,
+    pub claimed_post_state: ::prost::alloc::vec::Vec<u8>,
     #[prost(uint64, tag = "3")]
-    pub l2_block_number: u64,
+    pub claimed_l2_timestamp: u64,
 }
 #[allow(clippy::derive_partial_eq_without_eq)]
 #[derive(Clone, PartialEq, ::prost::Message)]
@@ -116,12 +116,14 @@ pub struct Header {
 #[allow(clippy::derive_partial_eq_without_eq)]
 #[derive(Clone, PartialEq, ::prost::Message)]
 pub struct ConsensusState {
+    /// storage_root and timestamp belong to the chain identified by ClientState.chain_id.
     #[prost(bytes = "vec", tag = "1")]
     pub storage_root: ::prost::alloc::vec::Vec<u8>,
     #[prost(uint64, tag = "2")]
     pub timestamp: u64,
+    /// The super root over every chain in the dependency set.
     #[prost(bytes = "vec", tag = "3")]
-    pub output_root: ::prost::alloc::vec::Vec<u8>,
+    pub super_root: ::prost::alloc::vec::Vec<u8>,
     #[prost(uint64, tag = "4")]
     pub l1_slot: u64,
     #[prost(bytes = "vec", tag = "5")]
@@ -132,6 +134,8 @@ pub struct ConsensusState {
     pub l1_timestamp: u64,
     #[prost(uint64, tag = "8")]
     pub l1_origin: u64,
+    #[prost(uint64, tag = "9")]
+    pub super_root_timestamp: u64,
 }
 #[allow(clippy::derive_partial_eq_without_eq)]
 #[derive(Clone, PartialEq, ::prost::Message)]
@@ -192,6 +196,10 @@ pub struct Misbehaviour {
     pub submitted_l1_proof: ::core::option::Option<FaultDisputeGameProof>,
     #[prost(bytes = "vec", repeated, tag = "10")]
     pub l1_header_history: ::prost::alloc::vec::Vec<::prost::alloc::vec::Vec<u8>>,
+    /// Only for past game
+    /// The preimage of ConsensusState.super_root, encoded like super_root_proof.
+    #[prost(bytes = "vec", tag = "11")]
+    pub trusted_super_root_proof: ::prost::alloc::vec::Vec<u8>,
 }
 #[allow(clippy::derive_partial_eq_without_eq)]
 #[derive(Clone, PartialEq, ::prost::Message)]
