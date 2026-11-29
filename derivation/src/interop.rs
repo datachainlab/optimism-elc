@@ -1,11 +1,11 @@
 use crate::errors::Error;
-use crate::oracle::{MemoryOracleClient, NopeHintWriter};
 use alloc::sync::Arc;
 use alloc::vec::Vec;
 use alloy_consensus::Sealed;
 use alloy_op_evm::post_exec::PostExecEvmFactoryAdapter;
 use alloy_primitives::B256;
 use alloy_rlp::Decodable;
+use core::fmt::Debug;
 use kona_client::fpvm_evm::FpvmOpEvmFactory;
 use kona_client::interop::util::fetch_output_block_hash;
 use kona_derive::EthereumDataSource;
@@ -13,11 +13,12 @@ use kona_driver::Driver;
 use kona_executor::TrieDBProvider;
 use kona_genesis::{L1ChainConfig, RollupConfig};
 use kona_interop::{DependencySet, SuperRoot};
-use kona_preimage::{PreimageKey, PreimageOracleClient};
+use kona_preimage::{CommsClient, PreimageKey};
 use kona_proof::executor::KonaExecutor;
 use kona_proof::l1::{OracleBlobProvider, OracleL1ChainProvider, OraclePipeline};
 use kona_proof::l2::OracleL2ChainProvider;
 use kona_proof::sync::new_oracle_pipeline_cursor;
+use kona_proof::FlushableCache;
 use kona_proof_interop::boot::{DEPENDENCY_SET_KEY, L1_CONFIG_KEY, L2_ROLLUP_CONFIG_KEY};
 use kona_proof_interop::{
     BootInfo, HintType, OptimisticBlock, OracleInteropProvider, PreState, SuperchainConsolidator,
@@ -64,19 +65,21 @@ impl InteropDerivation {
         }
     }
 
-    pub fn verify(
+    pub fn verify<C: Comms>(
         &self,
         target_chain_id: u64,
-        oracle: MemoryOracleClient,
+        oracle: C,
     ) -> Result<InteropVerifyResult, Error> {
         kona_proof::block_on(self.run(target_chain_id, oracle))
     }
 
     /// Advance the superchain state transition from the agreed pre-state to the claimed timestamp.
-    async fn run(
+    ///
+    /// The preimage maker awaits this directly; [`Self::verify`] is for the no-std light client.
+    pub async fn run<C: Comms>(
         &self,
         target_chain_id: u64,
-        oracle: MemoryOracleClient,
+        oracle: C,
     ) -> Result<InteropVerifyResult, Error> {
         let oracle_for_preimage = oracle.clone();
         let oracle = Arc::new(oracle);
@@ -109,7 +112,7 @@ impl InteropDerivation {
         };
 
         let evm_factory = PostExecEvmFactoryAdapter::new(FpvmOpEvmFactory::new(
-            NopeHintWriter,
+            oracle_for_preimage.clone(),
             oracle_for_preimage,
         ));
 
@@ -158,10 +161,10 @@ impl InteropDerivation {
     }
 }
 
-async fn sub_transition(
-    oracle: Arc<MemoryOracleClient>,
+async fn sub_transition<C: Comms>(
+    oracle: Arc<C>,
     boot: &BootInfo,
-    evm_factory: EvmFactory,
+    evm_factory: EvmFactory<C>,
 ) -> Result<SubTransition, Error> {
     let active_output_root = boot
         .agreed_pre_state
@@ -249,8 +252,8 @@ async fn sub_transition(
     })
 }
 
-async fn fetch_target_header(
-    oracle: Arc<MemoryOracleClient>,
+async fn fetch_target_header<C: Comms>(
+    oracle: Arc<C>,
     rollup_configs: &HashMap<u64, RollupConfig>,
     super_root: &SuperRoot,
     target_chain_id: u64,
@@ -272,10 +275,10 @@ async fn fetch_target_header(
     Ok(provider.header_by_hash(block_hash)?)
 }
 
-async fn consolidate(
-    oracle: Arc<MemoryOracleClient>,
+async fn consolidate<C: Comms>(
+    oracle: Arc<C>,
     boot: &mut BootInfo,
-    evm_factory: EvmFactory,
+    evm_factory: EvmFactory<C>,
 ) -> Result<(), Error> {
     let PreState::TransitionState(transition_state) = &boot.agreed_pre_state else {
         return Err(Error::StateTransitionFailed);
@@ -351,10 +354,7 @@ fn chain_ids(pre_state: &PreState) -> Vec<u64> {
     }
 }
 
-async fn read_pre_state(
-    oracle: &MemoryOracleClient,
-    agreed_pre_state: B256,
-) -> Result<PreState, Error> {
+async fn read_pre_state<C: Comms>(oracle: &C, agreed_pre_state: B256) -> Result<PreState, Error> {
     HintType::AgreedPreState
         .with_data(&[agreed_pre_state.as_ref()])
         .send(oracle)
@@ -369,8 +369,8 @@ async fn read_pre_state(
     PreState::decode(&mut raw.as_slice()).map_err(Error::RlpError)
 }
 
-async fn load_rollup_configs(
-    oracle: &MemoryOracleClient,
+async fn load_rollup_configs<C: Comms>(
+    oracle: &C,
     chain_ids: &[u64],
 ) -> Result<HashMap<u64, RollupConfig>, Error> {
     if chain_ids.iter().all(|id| ROLLUP_CONFIGS.contains_key(id)) {
@@ -391,8 +391,8 @@ async fn load_rollup_configs(
     serde_json::from_slice(&ser_cfg).map_err(Error::SerdeError)
 }
 
-async fn load_dependency_set(
-    oracle: &MemoryOracleClient,
+async fn load_dependency_set<C: Comms>(
+    oracle: &C,
     chain_ids: &[u64],
 ) -> Result<DependencySet, Error> {
     if let Some(ds) = chain_ids.first().and_then(|id| DEPENDENCY_SETS.get(id)) {
@@ -410,8 +410,8 @@ async fn load_dependency_set(
     serde_json::from_slice(&ser_cfg).map_err(Error::SerdeError)
 }
 
-async fn load_l1_config(
-    oracle: &MemoryOracleClient,
+async fn load_l1_config<C: Comms>(
+    oracle: &C,
     rollup_configs: &HashMap<u64, RollupConfig>,
 ) -> Result<L1ChainConfig, Error> {
     let mut l1_chain_ids = rollup_configs.values().map(|cfg| cfg.l1_chain_id);
@@ -435,4 +435,9 @@ async fn load_l1_config(
     serde_json::from_slice(&ser_cfg).map_err(Error::SerdeError)
 }
 
-type EvmFactory = PostExecEvmFactoryAdapter<FpvmOpEvmFactory<NopeHintWriter, MemoryOracleClient>>;
+/// The oracle and hint writer the derivation talks to. The light client passes an in-memory
+/// store whose hints are dropped; the preimage maker passes an online backend that serves them.
+pub trait Comms: CommsClient + FlushableCache + Send + Sync + Debug + Clone + 'static {}
+impl<T: CommsClient + FlushableCache + Send + Sync + Debug + Clone + 'static> Comms for T {}
+
+type EvmFactory<C> = PostExecEvmFactoryAdapter<FpvmOpEvmFactory<C, C>>;
