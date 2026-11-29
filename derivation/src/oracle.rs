@@ -12,6 +12,7 @@ use ark_ff::fields::PrimeField;
 use ark_ff::BigInteger;
 use hashbrown::{HashMap, HashSet};
 use kona_preimage::errors::{PreimageOracleError, PreimageOracleResult};
+use kona_preimage::DEPENDENCY_SET_KEY;
 use kona_preimage::{HintWriterClient, PreimageKey, PreimageKeyType, PreimageOracleClient};
 use kona_proof::boot::{L1_CONFIG_KEY, L2_ROLLUP_CONFIG_KEY};
 use kona_proof::l1::ROOTS_OF_UNITY;
@@ -123,7 +124,10 @@ impl TryFrom<Vec<Preimage>> for MemoryOracleClient {
                 PreimageKeyType::Sha256 => verify_sha256_preimage(&preimage_key, &preimage.data)?,
                 PreimageKeyType::Local => {
                     let key = preimage_key.key_value();
-                    if key != L2_ROLLUP_CONFIG_KEY && key != L1_CONFIG_KEY {
+                    if key != L2_ROLLUP_CONFIG_KEY
+                        && key != L1_CONFIG_KEY
+                        && key != DEPENDENCY_SET_KEY
+                    {
                         return Err(Error::UnexpectedLocalPreimageKey(preimage_key));
                     }
                 }
