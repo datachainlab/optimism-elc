@@ -23,8 +23,6 @@ pub struct ConsensusState {
     pub timestamp: Time,
     /// The agreed super root over every chain in the dependency set
     pub super_root: B256,
-    /// The timestamp the super root was taken at
-    pub super_root_timestamp: u64,
 
     /// L1 Consensus
     /// finalized header's slot
@@ -71,7 +69,6 @@ impl TryFrom<RawConsensusState> for ConsensusState {
             storage_root,
             timestamp,
             super_root,
-            super_root_timestamp: value.super_root_timestamp,
             // L1
             l1_slot: value.l1_slot.into(),
             l1_timestamp: new_timestamp(value.l1_timestamp)?,
@@ -90,7 +87,6 @@ impl From<ConsensusState> for RawConsensusState {
             storage_root: value.storage_root.0.to_vec(),
             timestamp: value.timestamp.as_unix_timestamp_secs(),
             super_root: value.super_root.to_vec(),
-            super_root_timestamp: value.super_root_timestamp,
             // L1
             l1_slot: value.l1_slot.into(),
             l1_current_sync_committee: value.l1_current_sync_committee.to_vec(),

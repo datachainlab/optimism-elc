@@ -121,7 +121,8 @@ pub struct ConsensusState {
     pub storage_root: ::prost::alloc::vec::Vec<u8>,
     #[prost(uint64, tag = "2")]
     pub timestamp: u64,
-    /// The super root over every chain in the dependency set.
+    /// The super root over every chain in the dependency set. Its timestamp is the client's
+    /// height, so it is not repeated here.
     #[prost(bytes = "vec", tag = "3")]
     pub super_root: ::prost::alloc::vec::Vec<u8>,
     #[prost(uint64, tag = "4")]
@@ -134,8 +135,6 @@ pub struct ConsensusState {
     pub l1_timestamp: u64,
     #[prost(uint64, tag = "8")]
     pub l1_origin: u64,
-    #[prost(uint64, tag = "9")]
-    pub super_root_timestamp: u64,
 }
 #[allow(clippy::derive_partial_eq_without_eq)]
 #[derive(Clone, PartialEq, ::prost::Message)]

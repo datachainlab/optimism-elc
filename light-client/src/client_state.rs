@@ -122,7 +122,13 @@ impl ClientState {
         )?;
 
         let mut new_client_state = self.clone();
-        let header_height = Height::new(header.trusted_height.revision_number(), l2_header.number);
+        // The superchain state transition runs once per second while chains have a variable block
+        // time, so a chain's block number maps many super roots onto one height. The super root
+        // timestamp is what identifies this state.
+        let header_height = Height::new(
+            header.trusted_height.revision_number(),
+            derived.super_root.timestamp,
+        );
         if new_client_state.latest_height < header_height {
             new_client_state.latest_height = header_height;
         }
@@ -130,7 +136,6 @@ impl ClientState {
             storage_root: header.account_update.account_storage_root,
             timestamp: new_timestamp(l2_header.timestamp)?,
             super_root: derived.super_root.hash(),
-            super_root_timestamp: derived.super_root.timestamp,
             l1_slot: l1_consensus.slot,
             l1_current_sync_committee: l1_consensus.current_sync_committee,
             l1_next_sync_committee: l1_consensus.next_sync_committee,
@@ -187,8 +192,8 @@ impl ClientState {
                     &self.l1_config,
                     &self.fault_dispute_game_config,
                     &l1_cons_state,
-                    // Super Root games are identified by timestamp, not by L2 block number
-                    trusted_consensus_state.super_root_timestamp,
+                    // Both this height and the game's l2SequenceNumber are super root timestamps
+                    misbehaviour.trusted_height().revision_height(),
                     trusted_consensus_state.l1_origin,
                 ),
                 Verifier::Past(v) => v.verify(

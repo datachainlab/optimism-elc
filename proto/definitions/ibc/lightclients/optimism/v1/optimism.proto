@@ -76,7 +76,8 @@ message ConsensusState {
   // storage_root and timestamp belong to the chain identified by ClientState.chain_id.
   bytes storage_root = 1;
   uint64 timestamp = 2;
-  // The super root over every chain in the dependency set.
+  // The super root over every chain in the dependency set. Its timestamp is the client's
+  // height, so it is not repeated here.
   bytes super_root = 3;
 
   uint64 l1_slot = 4;
@@ -85,7 +86,6 @@ message ConsensusState {
   uint64 l1_timestamp = 7;
 
   uint64 l1_origin = 8;
-  uint64 super_root_timestamp = 9;
 }
 
 message FaultDisputeGameProof {
