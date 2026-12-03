@@ -418,9 +418,12 @@ impl HeaderWithMessagePasserAccount {
     }
 }
 
+/// Array positions, not points in time: the headers run newest to oldest.
 #[derive(Clone, Debug)]
 pub struct L2HeaderHistory {
+    /// The trusted consensus state's block.
     first: HeaderWithMessagePasserAccount,
+    /// The block the resolved game proposed for.
     last: HeaderWithMessagePasserAccount,
 }
 

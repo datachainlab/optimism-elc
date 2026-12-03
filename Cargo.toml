@@ -18,7 +18,7 @@ rlp = { version = "0.5.2", default-features = false }
 prost = { version = "0.11", default-features = false }
 
 # Kona
-# kona-client/v1.10.0-rc.1 (66dffd81bd4a1f2ccf87cc1f6ab73fcacc4a1cc1). Pinned by commit because
+# kona-client/v1.10.0 (66dffd81bd4a1f2ccf87cc1f6ab73fcacc4a1cc1). Pinned by commit because
 # upstream tags several components on the same commit through tag objects and cargo peels only
 # one level, so the tag name does not resolve to a commit.
 kona-client = { git="https://github.com/ethereum-optimism/optimism", rev= "66dffd81bd4a1f2ccf87cc1f6ab73fcacc4a1cc1", default-features = false }
