@@ -4,28 +4,51 @@
 
 This document defines the **Enclave Light Client (ELC)** protocol for tracking the state of an Optimism-based L2 chain in a secure and deterministic manner. Unlike traditional light clients that verify state using block headers and Merkle proofs, this client performs full **execution-based verification** of the L2 chain derivation (replay of L2 chain execution) from L1 data, closely resembling full node behavior while remaining stateless.
 
+An Optimism-based L2 chain may belong to an **interop cluster**: a set of chains that declare one another in a shared *dependency set* and whose states are advanced and agreed upon together. The state of a single chain in such a cluster is not settled on its own, so this client verifies the state transition of the entire cluster and takes the tracked chain's state from the result.
+
 ## 2. Overview
 
 This section describes an overview of the Optimism ELC (hereafter referred to as "OP ELC").
 
-The first is the purpose of the OP ELC. When an OP ELC instance is initialized, a specific Optimism-based L2 chain and a specific smart contract (address) deployed on it are designated. These two parameters remain constant within the OP ELC instance. Based on this configuration, the OP ELC aims to verify whether a given data exists or does not exist in a specified storage slot of the specified smart contract at a particular block height on the designated L2 chain.
+The first is the purpose of the OP ELC. When an OP ELC instance is initialized, a specific interop cluster, a specific L2 chain within that cluster, and a specific smart contract (address) deployed on that chain are designated. These parameters remain constant within the OP ELC instance. Based on this configuration, the OP ELC aims to verify whether a given data exists or does not exist in a specified storage slot of the specified smart contract at a particular point in time on the designated L2 chain.
 
 Functionally, OP ELC provides two types of verification operations, which together fulfill the stated objective:
 
-- Verification of the storage root of the target smart contract at a given block height (`update_client`)
+- Verification of the storage root of the target smart contract at a given height (`update_client`)
 - Verification of the presence or absence of slot data under the given storage root (`verify_membership`)
 
 The latter one is a simple Merkle proof against the storage root. The former is implemented through the following three-step verification procedure:
 
 1. Verifies the finality of an L1 head via Ethereum’s ***Sync Committee Protocol***
-2. Verifies the finality of an L2 head via Optimism’s ***L2 Chain Derivation***
+2. Verifies the finality of a cluster state via Optimism’s ***Superchain State Transition***
     - Recursively applies a ***Preimage Oracle*** to the verified L1 head to deterministically reconstruct required L1/L2 data
-    - Executes **L2 derivation logic** using the reconstructed L1/L2 data up to the target L2 head
-3. Verifies the existence of the storage root of a target smart contract in the verified L2 head
+    - Executes the **superchain state transition** using the reconstructed L1/L2 data up to the target cluster state
+3. Verifies the existence of the storage root of a target smart contract in the tracked chain's L2 head, which is committed to by the verified cluster state
 
 ### Sync Committee Protocol
 
 The Sync Committee Protocol is a Light Client Protocol used to verify the existence and finality of Ethereum blocks. Its details are beyond the scope of this document.
+
+### Super Root
+
+A **super root** is the commitment to the state of an entire interop cluster at a single point in time. It commits to a timestamp and, for every chain in the cluster's dependency set, to that chain's output root:
+
+```
+super_root = hash( version ‖ timestamp ‖ (chain_id ‖ output_root) * N )
+```
+
+The leaves are ordered by chain ID. The encoding is a flat concatenation rather than a Merkle tree, so no inclusion proof exists for an individual leaf: a party that needs the output root of one chain must be given the entire preimage and recompute the commitment from it.
+
+The super root is what the cluster proposes to L1, and what the dispute game resolves over. The output root of an individual chain is not settled on L1 by itself.
+
+### Superchain State Transition
+
+The state of a cluster advances through the **superchain state transition**. One transition advances the super root timestamp by exactly one second, and consists of:
+
+1. For each chain in the dependency set, advancing that chain through **L2 chain derivation** up to the new timestamp. A chain whose block time is longer than one second may have no block at that timestamp, in which case its output root is carried over unchanged.
+2. **Consolidation** of the resulting blocks. Every cross-chain message executed in them is checked against the logs of the chain that initiated it. A block that executes a message which was never initiated is not canonical; it is replaced by re-executing the block with deposit transactions only, which changes that chain's output root.
+
+Because consolidation can replace a block after it has been derived, the output root produced by a chain's own derivation is not necessarily the one that ends up in the super root. Verifying the output root of a single chain in isolation is therefore insufficient; only the super root reflects the consolidated result.
 
 ### L2 Chain Derivation
 
@@ -43,6 +66,15 @@ Examples include:
 
 Such capabilities rely on a **preimage oracle** that provides the necessary preimages on demand.
 
+### Timestamps and L2 Blocks
+
+L2 block timestamps are not chosen freely. Derivation accepts a block only if its timestamp is exactly the one assigned to its block number by the chain's genesis and block time, and it fills the chain with empty blocks if no batch arrives for a slot. Consequently:
+
+- A super root timestamp identifies, for every chain in the cluster, a unique block: the one whose timestamp is the greatest among those not later than it.
+- Delayed block production does not create gaps on this grid. It only delays how far the cluster's state can advance.
+
+This is what allows a single super root timestamp to address all chains of a cluster at once.
+
 ### Preimage Oracle
 
 "Preimage oracle" is a conceptual component that returns a preimage for a given cryptographic commitment. 
@@ -57,11 +89,11 @@ This means that, regardless of how the preimage oracle is implemented, its behav
 
 - Online Preimage Oracle
     - A preimage oracle that accepts various types of commitments as input and queries L1/L2 blockchain nodes to retrieve the corresponding preimages.
-    - By using this type of oracle to execute L2 chain derivation, all commitment–preimage pairs required during the derivation process can be cached in a key-value store.
+    - By using this type of oracle to execute the superchain state transition, all commitment–preimage pairs required during the process can be cached in a key-value store.
     - This oracle is used for generating the input data passed to the Enclave Light Client (ELC).
 - Offline Preimage Oracle
     - A preimage oracle based on a key-value store, where commitments are used as keys and their corresponding preimages as values.
-    - This oracle is constructed from the cache generated by the aforementioned Online Preimage Oracle. By using it, L2 chain derivation can be executed again without accessing any blockchain node
+    - This oracle is constructed from the cache generated by the aforementioned Online Preimage Oracle. By using it, the superchain state transition can be executed again without accessing any blockchain node
     - This type of oracle is used during the verification process of the Enclave Light Client (ELC).
 
 ## 3. Architecture
@@ -89,14 +121,21 @@ This state consists of two components: `ClientState` and `ConsensusState`.
 
 - **`ClientState`**
     - Created by `create_client`and stored persistently for each OP ELC instance.
-    - Most fields in this structure are immutable configuration parameters, such as identifiers for the L1/L2 chains being verified or the address of the target smart contract.
-    - Mutable fields include, for example, the latest verified L2 block height.
+    - Most fields in this structure are immutable configuration parameters, such as the identifier of the L1 chain, the dependency set of the interop cluster, the identifier of the L2 chain tracked within that cluster, or the address of the target smart contract.
+    - Mutable fields include, for example, the latest verified height.
 - **`ConsensusState`**
-    - Created by `create_client` and `update_client`, and stored per L2 block height.
+    - Created by `create_client` and `update_client`, and stored per height.
     - Contains:
-        - The storage root of the target smart contract at the corresponding L2 block
+        - The storage root of the target smart contract at the corresponding L2 block of the tracked chain
+        - The super root the cluster agreed on at that height
         - Sync committee data (current and next) used to verify future L1 heads
         (This data enables the client to verify the validity of the L1 head during the next `update_client` operation)
+
+### Heights
+
+The revision height of this client is the **timestamp of the super root**, not a block number of the tracked chain.
+
+The superchain state transition advances once per second, while the block time of a chain may be longer. Several consecutive cluster states therefore correspond to the same block of the tracked chain. Were heights block numbers, those distinct cluster states would collapse onto a single height and overwrite one another's `ConsensusState`. A super root timestamp is unique per cluster state, and the block of the tracked chain at that height remains recoverable from it through the mapping described in *Timestamps and L2 Blocks*.
 
 ### Inputs
 
@@ -105,26 +144,28 @@ This state consists of two components: `ClientState` and `ConsensusState`.
     - Contains both:
         - The data to be stored in the new `ConsensusState`
         - The proofs required to verify a new L1 head via **the Sync Committee Protocol**
-        - The preimages required to verify a new L2 head via **the L2 Chain Derivation**
+        - The preimages required to verify a new cluster state via **the Superchain State Transition**
 
 ## 4. Data Structures
 
 This section outlines the key data structures used in the Optimism Enclave Light Client (ELC).
 
 - `optimism_elc::ClientState`
-    - L1/L2 immutable configuration
-    - latest L2 height
+    - L1 immutable configuration
+    - the dependency set of the interop cluster and the identifier of the tracked L2 chain
+    - latest height
     - flag that specifies whether this client is frozen or not
-- `optimism_elc::ConsensusState` (for each L2 height)
+- `optimism_elc::ConsensusState` (for each height)
     - storage root (of the target smart contract)
-    - L2 output root
+    - super root (of the interop cluster)
     - L1 origin
     - sync committee information
 - `optimism_elc::Header`
-    - newly claimed L1/L2 block information
+    - newly claimed L1 block information
+    - the claimed cluster state transition: the agreed pre-state super root, the claimed post-state super root, and the claimed timestamp
     - proof data that support the above claims
         - proof required for sync committee protocol
-        - preimages required for L2 chain derivation
+        - preimages required for the superchain state transition
 - `optimism_derivation::MemoryOracleClient`
     - an implementation of the offline preimage oracle
 
@@ -140,23 +181,25 @@ This section describes the core functions that make up the Optimism Enclave Ligh
         1. `optimism_elc::Header::verify_l1`
             - verifies that the newly claimed L1 head is finalized in L1 using the Ethereum’s sync committee protocol
         2. `optimism_elc::Header::verify_l2`
-            - executes L2 chain derivation using the offline preimage oracle
-                - logic: `optimism_derivation::run` (≒ `kona_client::single::run`)
+            - verifies that the agreed pre-state is the super root held by the trusted `ConsensusState`
+            - executes the superchain state transition using the offline preimage oracle
+                - logic: `optimism_derivation::interop::run` (≒ `kona_client::interop::run`)
                 - oracle: `optimism_derivation::MemoryOracleClient`
-            - verifies that the derived L2 head is identical to the claimed L2 head
+            - verifies that the resulting super root is identical to the claimed post-state
+            - resolves the L2 head of the tracked chain from the verified super root
         3. `optimism_elc::AccountUpdateInfo::verify_account_proof`
-            - verifies that the storage root of the target smart contract is included in the claimed L2 head’s state trie
+            - verifies that the storage root of the target smart contract is included in the resolved L2 head’s state trie
         4. `optimism_elc::validate_state_timestamp_within_trusting_period` 
-            - verifies that the claimed L2 head has not expired the trusting period
+            - verifies that the claimed state has not expired the trusting period
 - `optimism_elc::ClientState::verify_membership`
     - verifies that a state (e.g. IBC packet) exists in the verified storage trie (`ConsensusState::storage_root`)
 - `optimism_elc::ClientState::verify_non_membership`
     - verify that a state (e.g. IBC packet) does NOT exist in the verified storage trie (`ConsensusState::storage_root`)
 - `optimism_preimage_maker::derivation`
-    - performs L2 chain derivation starting from the already verified L2 head to the newly claimed L2 head using the online preimage oracle
-    - caches all commitment-preimage pairs required during a L2 state derivation
+    - performs the superchain state transition from the already verified cluster state to the newly claimed one using the online preimage oracle
+    - caches all commitment-preimage pairs required during the transition
 
-    > Note: `optimism_preimage_maker` is not part of the enclave light client itself, but is a reference implementation to prepare inputs. It performs L2 chain derivation starting from the given L2 head and target block number, populating the required preimage oracle by querying the L1/L2 nodes and caching the results.
+    > Note: `optimism_preimage_maker` is not part of the enclave light client itself, but is a reference implementation to prepare inputs. It performs the superchain state transition starting from the given cluster state up to the target one, populating the required preimage oracle by querying the L1/L2 nodes and caching the results.
 
 ## 6. Security Assumptions
 
@@ -169,8 +212,13 @@ This section outlines the security assumptions under which the Optimism Enclave 
 
 ### L2 Assumptions
 
-- The system assumes the **at least one honest validator** property: any invalid proposal will eventually be rejected via the dispute game (fault proof mechanism).
-- All valid L2 state updates are **eventually reflected on L1** through a canonical proposal process.
+- The system assumes the **at least one honest validator** property: any invalid proposal will eventually be rejected via the dispute game (fault proof mechanism). For an interop cluster, proposals and the dispute game are over **super roots**.
+- All valid cluster state updates are **eventually reflected on L1** through a canonical proposal process.
+
+### Interop Cluster Assumptions
+
+- The **dependency set is constant** over the range of states a client instance verifies.
+- The tracked chain cannot advance on its own: a new cluster state exists only once **every** chain in the dependency set has reached the corresponding timestamp. A chain halting therefore halts updates of this client, even if the tracked chain itself is healthy.
 
 ### Preimage Oracle / Cryptographic Commitment Assumptions
 
@@ -185,9 +233,10 @@ This section outlines the security assumptions under which the Optimism Enclave 
 
 - The Optimism ELC
     - uses the **Sync Committee protocol** to verify the finality of the L1 head.
-    - performs L2 chain derivation using the (offline)preimage oracle starting from the verified L1 head.
-- Due to the uniqueness of the behavior of the preimage oracle, the L2 head obtained by L2 chain derivation is correct and unique.
-- Because valid L2 states are guaranteed to be reflected on L1, the derived L2 head is canonically correct.
+    - performs the superchain state transition using the (offline)preimage oracle starting from the verified L1 head.
+- Due to the uniqueness of the behavior of the preimage oracle, the super root obtained by the superchain state transition is correct and unique.
+- Because valid cluster states are guaranteed to be reflected on L1, the derived super root is canonically correct.
+- The L2 head from which the storage root is read is the one committed to by that super root, so it reflects the consolidated state of the tracked chain.
 
 ## 7. Misbehaviour Detection
 
@@ -203,21 +252,26 @@ If a Sync Committee acts in violation of the Sync Committee Protocol, the OP ELC
 
 In this section, we assume that the L1 assumptions hold --- that is, the OP ELC is provided with a finalized L1 head --- and we describe scenarios in which misbehaviour related to the L2 assumptions can occur, as well as how such misbehaviour can be handled.
 
-The L2 head, derived from the L1 head via L2 state derivation, is cryptographically unique. The OP ELC also derives the L2 head from the L1 head using this derivation logic. Therefore, a conflicting L2 state can only be reflected on L1 in the case where an invalid proposal --- one that is inconsistent with the L1 data (e.g., deposit or batch data) bound to the L1 head --- remains unchallenged until the end of the challenge period. We refer to this type of misbehaviour as `NoHonestValidatorMisbehaviour`.
+The cluster state, derived from the L1 head via the superchain state transition, is cryptographically unique. The OP ELC also derives it from the L1 head using the same transition. Therefore, a conflicting cluster state can only be reflected on L1 in the case where an invalid proposal --- one that is inconsistent with the L1 data (e.g., deposit or batch data) bound to the L1 head --- remains unchallenged until the end of the challenge period. We refer to this type of misbehaviour as `NoHonestValidatorMisbehaviour`.
 
-`NoHonestValidatorMisbehaviour` can be detected if the OP ELC instance possesses a `ConsensusState` containing an L2 block hash, along with a conflicting proposal and the necessary proofs to trace from the height of the former to that of the latter. The pseudocode for this detection is as follows.
+`NoHonestValidatorMisbehaviour` can be detected if the OP ELC instance possesses a `ConsensusState` containing a super root, along with a conflicting proposal and the necessary proofs to trace from the state of the former to that of the latter.
+
+Two properties of the super root shape the procedure. First, a proposal commits to the whole cluster, so the comparison starts between super roots and descends to the output root of the tracked chain only after the two states are known to be at comparable points in time. Second, since the super root is not a Merkle tree, both super roots must be opened in full rather than proven leaf by leaf.
+
+The pseudocode for this detection is as follows.
 
 ```rust
 // This function returns true if a misbehaviour is detected
 fn check_misbehaviour(
     agreed_l1_origin_hash: H256,
-    agreed_l2_block_hash: H256,
+    agreed_super_root: H256,
+    tracked_chain_id: ChainId,
     dispute_game_address: H160,
     oracle: &PreimageOracle,
 ) -> bool {
-    // agreed L1Origin + L2Block
+    // agreed L1Origin + cluster state
     let agreed_l1_origin = oracle.get_block_by_hash(agreed_l1_origin_hash);
-    let agreed_l2_block = oracle.get_block_by_hash(agreed_l2_block_hash);
+    let agreed = oracle.get_super_root(agreed_super_root);
 
     // fields of the target dispute game
     let dispute_game_root = oracle.get_storage_root(agreed_l1_origin.state_root, dispute_game_address);
@@ -225,7 +279,7 @@ fn check_misbehaviour(
     let dispute_l1_head = oracle.get_block_by_hash(dispute_l1_head_hash);
     let dispute_status = oracle.get_storage_entry(dispute_game_root, STATUS_SLOT);
     let dispute_root_claim = oracle.get_storage_entry(dispute_game_root, ROOT_CLAIM_SLOT);
-    let dispute_l2_block = oracle.get_block_from_output_root(dispute_root_claim);
+    let disputed = oracle.get_super_root(dispute_root_claim);
 
     // prerequisites
     if dispute_l1_head.slot >= agreed_l1_origin.slot {
@@ -235,13 +289,16 @@ fn check_misbehaviour(
         return false;
     }
 
-    // MISBEHAVIOUR1: The target proposal claims a future (non-existent) L2 output root
-    if dispute_l2_block.height > agreed_l2_block.height {
+    // MISBEHAVIOUR1: The target proposal claims a future (non-existent) cluster state
+    if disputed.timestamp > agreed.timestamp {
         return true;
     }
 
-    // MISBEHAVIOUR2: The target proposal claims an inconsistent L2 output root
-    let contradict_l2_block = oracle.get_block_by_height_diff(agreed_l2_block, (agreed_l2_block.height - dispute_l2_block.height));
-    return calc_output_root(contradict_l2_block) != dispute_root_claim;
+    // MISBEHAVIOUR2: The target proposal claims an inconsistent output root for the tracked chain
+    let agreed_l2_block = oracle.get_block_from_output_root(agreed.output_root(tracked_chain_id));
+    let contradict_l2_block = oracle.get_block_at_timestamp(agreed_l2_block, disputed.timestamp);
+    return calc_output_root(contradict_l2_block) != disputed.output_root(tracked_chain_id);
 }
 ```
+
+`get_block_at_timestamp` walks back from the agreed block to the block the disputed state commits to, which is the latest block of the tracked chain that is not later than `disputed.timestamp`. Each step is checked against the parent hash and block number of the block that follows it, so the traversal cannot leave the chain that the agreed cluster state commits to.

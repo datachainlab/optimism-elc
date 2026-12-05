@@ -88,8 +88,13 @@ impl ClientState {
         )?;
 
         // Ensure L2 header is valid
-        let (l2_header, l1_origin, l2_output_root) =
-            header.verify_l2(self.chain_id, trusted_consensus_state.output_root)?;
+        let derived = header.verify_l2(self.chain_id, trusted_consensus_state.super_root)?;
+        let l2_header = derived.target_header;
+        // The tracked chain may produce no block over the proven range, in which case its L1
+        // origin is unchanged.
+        let l1_origin = derived
+            .target_l1_origin
+            .unwrap_or(trusted_consensus_state.l1_origin);
 
         // Ensure account storage is valid
         let execution_verifier = ExecutionVerifier;
@@ -117,14 +122,20 @@ impl ClientState {
         )?;
 
         let mut new_client_state = self.clone();
-        let header_height = Height::new(header.trusted_height.revision_number(), l2_header.number);
+        // The superchain state transition runs once per second while chains have a variable block
+        // time, so a chain's block number maps many super roots onto one height. The super root
+        // timestamp is what identifies this state.
+        let header_height = Height::new(
+            header.trusted_height.revision_number(),
+            derived.super_root.timestamp,
+        );
         if new_client_state.latest_height < header_height {
             new_client_state.latest_height = header_height;
         }
         let new_consensus_state = ConsensusState {
             storage_root: header.account_update.account_storage_root,
             timestamp: new_timestamp(l2_header.timestamp)?,
-            output_root: l2_output_root,
+            super_root: derived.super_root.hash(),
             l1_slot: l1_consensus.slot,
             l1_current_sync_committee: l1_consensus.current_sync_committee,
             l1_next_sync_committee: l1_consensus.next_sync_committee,
@@ -181,8 +192,8 @@ impl ClientState {
                     &self.l1_config,
                     &self.fault_dispute_game_config,
                     &l1_cons_state,
-                    // Super Root games are identified by timestamp, not by L2 block number
-                    trusted_consensus_state.timestamp.as_unix_timestamp_secs(),
+                    // Both this height and the game's l2SequenceNumber are super root timestamps
+                    misbehaviour.trusted_height().revision_height(),
                     trusted_consensus_state.l1_origin,
                 ),
                 Verifier::Past(v) => v.verify(
@@ -191,7 +202,7 @@ impl ClientState {
                     &self.fault_dispute_game_config,
                     &l1_cons_state,
                     self.chain_id,
-                    trusted_consensus_state.output_root,
+                    trusted_consensus_state.super_root,
                 ),
             },
         }?;

@@ -251,7 +251,7 @@ dependencies = [
 [[package]]
 name = "alloy-op-evm"
 version = "0.32.0"
-source = "git+https://github.com/ethereum-optimism/optimism?rev=72fcf9479ea7ee1105b823d23da8bf58ba58136d#72fcf9479ea7ee1105b823d23da8bf58ba58136d"
+source = "git+https://github.com/ethereum-optimism/optimism?rev=66dffd81bd4a1f2ccf87cc1f6ab73fcacc4a1cc1#66dffd81bd4a1f2ccf87cc1f6ab73fcacc4a1cc1"
 dependencies = [
  "alloy-consensus",
  "alloy-eips",
@@ -268,9 +268,8 @@ dependencies = [
 [[package]]
 name = "alloy-op-hardforks"
 version = "0.5.0"
-source = "git+https://github.com/ethereum-optimism/optimism?rev=72fcf9479ea7ee1105b823d23da8bf58ba58136d#72fcf9479ea7ee1105b823d23da8bf58ba58136d"
+source = "git+https://github.com/ethereum-optimism/optimism?rev=66dffd81bd4a1f2ccf87cc1f6ab73fcacc4a1cc1#66dffd81bd4a1f2ccf87cc1f6ab73fcacc4a1cc1"
 dependencies = [
- "alloy-chains",
  "alloy-hardforks",
  "alloy-primitives 1.7.3",
  "auto_impl",
@@ -2214,7 +2213,7 @@ dependencies = [
 [[package]]
 name = "kona-client"
 version = "1.0.2"
-source = "git+https://github.com/ethereum-optimism/optimism?rev=72fcf9479ea7ee1105b823d23da8bf58ba58136d#72fcf9479ea7ee1105b823d23da8bf58ba58136d"
+source = "git+https://github.com/ethereum-optimism/optimism?rev=66dffd81bd4a1f2ccf87cc1f6ab73fcacc4a1cc1#66dffd81bd4a1f2ccf87cc1f6ab73fcacc4a1cc1"
 dependencies = [
  "alloy-consensus",
  "alloy-eips",
@@ -2251,7 +2250,7 @@ dependencies = [
 [[package]]
 name = "kona-derive"
 version = "0.4.5"
-source = "git+https://github.com/ethereum-optimism/optimism?rev=72fcf9479ea7ee1105b823d23da8bf58ba58136d#72fcf9479ea7ee1105b823d23da8bf58ba58136d"
+source = "git+https://github.com/ethereum-optimism/optimism?rev=66dffd81bd4a1f2ccf87cc1f6ab73fcacc4a1cc1#66dffd81bd4a1f2ccf87cc1f6ab73fcacc4a1cc1"
 dependencies = [
  "alloy-consensus",
  "alloy-eips",
@@ -2273,7 +2272,7 @@ dependencies = [
 [[package]]
 name = "kona-driver"
 version = "0.4.0"
-source = "git+https://github.com/ethereum-optimism/optimism?rev=72fcf9479ea7ee1105b823d23da8bf58ba58136d#72fcf9479ea7ee1105b823d23da8bf58ba58136d"
+source = "git+https://github.com/ethereum-optimism/optimism?rev=66dffd81bd4a1f2ccf87cc1f6ab73fcacc4a1cc1#66dffd81bd4a1f2ccf87cc1f6ab73fcacc4a1cc1"
 dependencies = [
  "alloy-consensus",
  "alloy-evm",
@@ -2293,7 +2292,7 @@ dependencies = [
 [[package]]
 name = "kona-executor"
 version = "0.4.0"
-source = "git+https://github.com/ethereum-optimism/optimism?rev=72fcf9479ea7ee1105b823d23da8bf58ba58136d#72fcf9479ea7ee1105b823d23da8bf58ba58136d"
+source = "git+https://github.com/ethereum-optimism/optimism?rev=66dffd81bd4a1f2ccf87cc1f6ab73fcacc4a1cc1#66dffd81bd4a1f2ccf87cc1f6ab73fcacc4a1cc1"
 dependencies = [
  "alloy-consensus",
  "alloy-eips",
@@ -2317,7 +2316,7 @@ dependencies = [
 [[package]]
 name = "kona-genesis"
 version = "0.4.5"
-source = "git+https://github.com/ethereum-optimism/optimism?rev=72fcf9479ea7ee1105b823d23da8bf58ba58136d#72fcf9479ea7ee1105b823d23da8bf58ba58136d"
+source = "git+https://github.com/ethereum-optimism/optimism?rev=66dffd81bd4a1f2ccf87cc1f6ab73fcacc4a1cc1#66dffd81bd4a1f2ccf87cc1f6ab73fcacc4a1cc1"
 dependencies = [
  "alloy-chains",
  "alloy-consensus",
@@ -2335,7 +2334,7 @@ dependencies = [
 [[package]]
 name = "kona-hardforks"
 version = "0.4.5"
-source = "git+https://github.com/ethereum-optimism/optimism?rev=72fcf9479ea7ee1105b823d23da8bf58ba58136d#72fcf9479ea7ee1105b823d23da8bf58ba58136d"
+source = "git+https://github.com/ethereum-optimism/optimism?rev=66dffd81bd4a1f2ccf87cc1f6ab73fcacc4a1cc1#66dffd81bd4a1f2ccf87cc1f6ab73fcacc4a1cc1"
 dependencies = [
  "alloy-eips",
  "alloy-primitives 1.7.3",
@@ -2350,7 +2349,7 @@ dependencies = [
 [[package]]
 name = "kona-interop"
 version = "0.4.5"
-source = "git+https://github.com/ethereum-optimism/optimism?rev=72fcf9479ea7ee1105b823d23da8bf58ba58136d#72fcf9479ea7ee1105b823d23da8bf58ba58136d"
+source = "git+https://github.com/ethereum-optimism/optimism?rev=66dffd81bd4a1f2ccf87cc1f6ab73fcacc4a1cc1#66dffd81bd4a1f2ccf87cc1f6ab73fcacc4a1cc1"
 dependencies = [
  "alloy-consensus",
  "alloy-eips",
@@ -2371,12 +2370,12 @@ dependencies = [
 [[package]]
 name = "kona-macros"
 version = "0.1.2"
-source = "git+https://github.com/ethereum-optimism/optimism?rev=72fcf9479ea7ee1105b823d23da8bf58ba58136d#72fcf9479ea7ee1105b823d23da8bf58ba58136d"
+source = "git+https://github.com/ethereum-optimism/optimism?rev=66dffd81bd4a1f2ccf87cc1f6ab73fcacc4a1cc1#66dffd81bd4a1f2ccf87cc1f6ab73fcacc4a1cc1"
 
 [[package]]
 name = "kona-mpt"
 version = "0.3.0"
-source = "git+https://github.com/ethereum-optimism/optimism?rev=72fcf9479ea7ee1105b823d23da8bf58ba58136d#72fcf9479ea7ee1105b823d23da8bf58ba58136d"
+source = "git+https://github.com/ethereum-optimism/optimism?rev=66dffd81bd4a1f2ccf87cc1f6ab73fcacc4a1cc1#66dffd81bd4a1f2ccf87cc1f6ab73fcacc4a1cc1"
 dependencies = [
  "alloy-primitives 1.7.3",
  "alloy-rlp",
@@ -2388,7 +2387,7 @@ dependencies = [
 [[package]]
 name = "kona-preimage"
 version = "0.3.0"
-source = "git+https://github.com/ethereum-optimism/optimism?rev=72fcf9479ea7ee1105b823d23da8bf58ba58136d#72fcf9479ea7ee1105b823d23da8bf58ba58136d"
+source = "git+https://github.com/ethereum-optimism/optimism?rev=66dffd81bd4a1f2ccf87cc1f6ab73fcacc4a1cc1#66dffd81bd4a1f2ccf87cc1f6ab73fcacc4a1cc1"
 dependencies = [
  "alloy-primitives 1.7.3",
  "async-trait",
@@ -2399,7 +2398,7 @@ dependencies = [
 [[package]]
 name = "kona-proof"
 version = "0.3.0"
-source = "git+https://github.com/ethereum-optimism/optimism?rev=72fcf9479ea7ee1105b823d23da8bf58ba58136d#72fcf9479ea7ee1105b823d23da8bf58ba58136d"
+source = "git+https://github.com/ethereum-optimism/optimism?rev=66dffd81bd4a1f2ccf87cc1f6ab73fcacc4a1cc1#66dffd81bd4a1f2ccf87cc1f6ab73fcacc4a1cc1"
 dependencies = [
  "alloy-consensus",
  "alloy-eips",
@@ -2435,7 +2434,7 @@ dependencies = [
 [[package]]
 name = "kona-proof-interop"
 version = "0.2.0"
-source = "git+https://github.com/ethereum-optimism/optimism?rev=72fcf9479ea7ee1105b823d23da8bf58ba58136d#72fcf9479ea7ee1105b823d23da8bf58ba58136d"
+source = "git+https://github.com/ethereum-optimism/optimism?rev=66dffd81bd4a1f2ccf87cc1f6ab73fcacc4a1cc1#66dffd81bd4a1f2ccf87cc1f6ab73fcacc4a1cc1"
 dependencies = [
  "alloy-consensus",
  "alloy-eips",
@@ -2467,7 +2466,7 @@ dependencies = [
 [[package]]
 name = "kona-protocol"
 version = "0.4.5"
-source = "git+https://github.com/ethereum-optimism/optimism?rev=72fcf9479ea7ee1105b823d23da8bf58ba58136d#72fcf9479ea7ee1105b823d23da8bf58ba58136d"
+source = "git+https://github.com/ethereum-optimism/optimism?rev=66dffd81bd4a1f2ccf87cc1f6ab73fcacc4a1cc1#66dffd81bd4a1f2ccf87cc1f6ab73fcacc4a1cc1"
 dependencies = [
  "alloc-no-stdlib",
  "alloy-consensus",
@@ -2496,13 +2495,12 @@ dependencies = [
 [[package]]
 name = "kona-registry"
 version = "0.4.5"
-source = "git+https://github.com/ethereum-optimism/optimism?rev=72fcf9479ea7ee1105b823d23da8bf58ba58136d#72fcf9479ea7ee1105b823d23da8bf58ba58136d"
+source = "git+https://github.com/ethereum-optimism/optimism?rev=66dffd81bd4a1f2ccf87cc1f6ab73fcacc4a1cc1#66dffd81bd4a1f2ccf87cc1f6ab73fcacc4a1cc1"
 dependencies = [
  "alloy-chains",
  "alloy-eips",
  "alloy-genesis",
  "alloy-hardforks",
- "alloy-op-hardforks",
  "alloy-primitives 1.7.3",
  "kona-genesis",
  "lazy_static",
@@ -2907,7 +2905,7 @@ dependencies = [
 [[package]]
 name = "op-alloy"
 version = "2.0.0"
-source = "git+https://github.com/ethereum-optimism/optimism?rev=72fcf9479ea7ee1105b823d23da8bf58ba58136d#72fcf9479ea7ee1105b823d23da8bf58ba58136d"
+source = "git+https://github.com/ethereum-optimism/optimism?rev=66dffd81bd4a1f2ccf87cc1f6ab73fcacc4a1cc1#66dffd81bd4a1f2ccf87cc1f6ab73fcacc4a1cc1"
 dependencies = [
  "op-alloy-consensus",
 ]
@@ -2915,7 +2913,7 @@ dependencies = [
 [[package]]
 name = "op-alloy-consensus"
 version = "2.0.0"
-source = "git+https://github.com/ethereum-optimism/optimism?rev=72fcf9479ea7ee1105b823d23da8bf58ba58136d#72fcf9479ea7ee1105b823d23da8bf58ba58136d"
+source = "git+https://github.com/ethereum-optimism/optimism?rev=66dffd81bd4a1f2ccf87cc1f6ab73fcacc4a1cc1#66dffd81bd4a1f2ccf87cc1f6ab73fcacc4a1cc1"
 dependencies = [
  "alloy-consensus",
  "alloy-eips",
@@ -2933,7 +2931,7 @@ dependencies = [
 [[package]]
 name = "op-alloy-rpc-types"
 version = "2.0.0"
-source = "git+https://github.com/ethereum-optimism/optimism?rev=72fcf9479ea7ee1105b823d23da8bf58ba58136d#72fcf9479ea7ee1105b823d23da8bf58ba58136d"
+source = "git+https://github.com/ethereum-optimism/optimism?rev=66dffd81bd4a1f2ccf87cc1f6ab73fcacc4a1cc1#66dffd81bd4a1f2ccf87cc1f6ab73fcacc4a1cc1"
 dependencies = [
  "alloy-consensus",
  "alloy-eips",
@@ -2951,7 +2949,7 @@ dependencies = [
 [[package]]
 name = "op-alloy-rpc-types-engine"
 version = "2.0.0"
-source = "git+https://github.com/ethereum-optimism/optimism?rev=72fcf9479ea7ee1105b823d23da8bf58ba58136d#72fcf9479ea7ee1105b823d23da8bf58ba58136d"
+source = "git+https://github.com/ethereum-optimism/optimism?rev=66dffd81bd4a1f2ccf87cc1f6ab73fcacc4a1cc1#66dffd81bd4a1f2ccf87cc1f6ab73fcacc4a1cc1"
 dependencies = [
  "alloy-consensus",
  "alloy-eips",
@@ -2968,7 +2966,7 @@ dependencies = [
 [[package]]
 name = "op-revm"
 version = "20.0.0"
-source = "git+https://github.com/ethereum-optimism/optimism?rev=72fcf9479ea7ee1105b823d23da8bf58ba58136d#72fcf9479ea7ee1105b823d23da8bf58ba58136d"
+source = "git+https://github.com/ethereum-optimism/optimism?rev=66dffd81bd4a1f2ccf87cc1f6ab73fcacc4a1cc1#66dffd81bd4a1f2ccf87cc1f6ab73fcacc4a1cc1"
 dependencies = [
  "alloy-eips",
  "auto_impl",
@@ -2990,6 +2988,7 @@ dependencies = [
  "alloy-eips",
  "alloy-op-evm",
  "alloy-primitives 1.7.3",
+ "alloy-rlp",
  "ark-ff 0.5.0",
  "async-trait",
  "hashbrown 0.16.0",
@@ -2998,8 +2997,10 @@ dependencies = [
  "kona-driver",
  "kona-executor",
  "kona-genesis",
+ "kona-interop",
  "kona-preimage",
  "kona-proof",
+ "kona-proof-interop",
  "kona-registry",
  "kzg-rs",
  "prost",

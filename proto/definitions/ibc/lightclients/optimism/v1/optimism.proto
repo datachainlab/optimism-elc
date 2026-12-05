@@ -55,9 +55,9 @@ message L1Header {
 }
 
 message Derivation {
-  bytes agreed_l2_output_root = 1;
-  bytes l2_output_root = 2;
-  uint64 l2_block_number = 3;
+  bytes agreed_pre_state = 1;
+  bytes claimed_post_state = 2;
+  uint64 claimed_l2_timestamp = 3;
 }
 
 message Header {
@@ -73,9 +73,12 @@ message Header {
 }
 
 message ConsensusState {
+  // storage_root and timestamp belong to the chain identified by ClientState.chain_id.
   bytes storage_root = 1;
   uint64 timestamp = 2;
-  bytes output_root = 3;
+  // The super root over every chain in the dependency set. Its timestamp is the client's
+  // height, so it is not repeated here.
+  bytes super_root = 3;
 
   uint64 l1_slot = 4;
   bytes l1_current_sync_committee = 5;
@@ -122,6 +125,10 @@ message Misbehaviour {
   // L1 block which the resolved FaultDisputeGameFactory.create(gameType, rootClaim, extraData) is called at
   FaultDisputeGameProof submitted_l1_proof = 9;
   repeated bytes l1_header_history = 10;
+
+  // Only for past game
+  // The preimage of ConsensusState.super_root, encoded like super_root_proof.
+  bytes trusted_super_root_proof = 11;
 }
 
 message FinalizedHeaderMisbehaviour {
