@@ -85,6 +85,8 @@ pub enum Error {
     UnexpectedTrustedSuperRoot(B256, B256),
     #[error("UnexpectedSuperRootTimestamp: super_root={0} header={1}")]
     UnexpectedSuperRootTimestamp(u64, u64),
+    #[error("UnexpectedClaimedL2BlockNumber: claimed={0} header={1}")]
+    UnexpectedClaimedL2BlockNumber(u64, u64),
     #[error("UnexpectedTrustedOutputRoot: request={0:?} consensus={1:?}")]
     UnexpectedTrustedOutputRoot(B256, B256),
     #[error("UnexpectedAgreedPreState: err={0:?}")]

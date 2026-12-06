@@ -64,6 +64,9 @@ message Derivation {
   // time until it reaches this, and it must be the timestamp of a block of the chain
   // identified by ClientState.chain_id.
   uint64 claimed_l2_timestamp = 3;
+  // That block's number, which is the height this header updates the client to. It is not
+  // an input to the transition; it is checked against the block the transition reached.
+  uint64 claimed_l2_block_number = 4;
 }
 
 message Header {

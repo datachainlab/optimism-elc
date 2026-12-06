@@ -97,6 +97,10 @@ pub struct Derivation {
     /// identified by ClientState.chain_id.
     #[prost(uint64, tag = "3")]
     pub claimed_l2_timestamp: u64,
+    /// That block's number, which is the height this header updates the client to. It is not
+    /// an input to the transition; it is checked against the block the transition reached.
+    #[prost(uint64, tag = "4")]
+    pub claimed_l2_block_number: u64,
 }
 #[allow(clippy::derive_partial_eq_without_eq)]
 #[derive(Clone, PartialEq, ::prost::Message)]

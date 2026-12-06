@@ -84,6 +84,7 @@ pub struct Header<const L1_SYNC_COMMITTEE_SIZE: usize> {
     pub account_update: AccountUpdateInfo,
     l1_headers: L1Headers<L1_SYNC_COMMITTEE_SIZE>,
     derivation: InteropDerivation,
+    claimed_l2_block_number: u64,
     oracle: MemoryOracleClient,
 }
 
@@ -124,6 +125,12 @@ impl<const L1_SYNC_COMMITTEE_SIZE: usize> Header<L1_SYNC_COMMITTEE_SIZE> {
             return Err(Error::UnexpectedSuperRootTimestamp(
                 derived.super_root.timestamp,
                 derived.target_header.timestamp,
+            ));
+        }
+        if self.claimed_l2_block_number != derived.target_header.number {
+            return Err(Error::UnexpectedClaimedL2BlockNumber(
+                self.claimed_l2_block_number,
+                derived.target_header.number,
             ));
         }
         Ok(derived)
@@ -185,6 +192,7 @@ impl<const L1_SYNC_COMMITTEE_SIZE: usize> TryFrom<RawHeader> for Header<L1_SYNC_
             ),
             account_update: account_update_info,
             derivation,
+            claimed_l2_block_number: raw_derivation.claimed_l2_block_number,
             oracle,
         })
     }
@@ -248,6 +256,7 @@ mod test {
                 agreed_pre_state: vec![],
                 claimed_post_state: vec![],
                 claimed_l2_timestamp: 0,
+                claimed_l2_block_number: 0,
             },
         );
         let err = Header::<{ ethereum_consensus::preset::minimal::PRESET.SYNC_COMMITTEE_SIZE} >::try_from(raw_header).unwrap_err();
@@ -266,6 +275,7 @@ mod test {
                 agreed_pre_state: vec![],
                 claimed_post_state: vec![],
                 claimed_l2_timestamp: 0,
+                claimed_l2_block_number: 0,
             },
         );
         let err = Header::<{ ethereum_consensus::preset::minimal::PRESET.SYNC_COMMITTEE_SIZE} >::try_from(raw_header).unwrap_err();
@@ -284,6 +294,7 @@ mod test {
                 agreed_pre_state: [0u8; 32].into(),
                 claimed_post_state: vec![],
                 claimed_l2_timestamp: 0,
+                claimed_l2_block_number: 0,
             },
         );
         let err = Header::<{ ethereum_consensus::preset::minimal::PRESET.SYNC_COMMITTEE_SIZE} >::try_from(raw_header).unwrap_err();
@@ -302,6 +313,7 @@ mod test {
                 agreed_pre_state: [0u8; 32].into(),
                 claimed_post_state: [0u8; 32].into(),
                 claimed_l2_timestamp: 0,
+                claimed_l2_block_number: 0,
             },
         );
         let err = Header::<{ ethereum_consensus::preset::minimal::PRESET.SYNC_COMMITTEE_SIZE} >::try_from(raw_header).unwrap_err();
@@ -319,6 +331,7 @@ mod test {
             agreed_pre_state: [0u8; 32].into(),
             claimed_post_state: [0u8; 32].into(),
             claimed_l2_timestamp: 0,
+            claimed_l2_block_number: 0,
         });
         raw_header.account_update = Some(
             RawAccountUpdate {
@@ -341,6 +354,7 @@ mod test {
             agreed_pre_state: [0u8; 32].into(),
             claimed_post_state: [0u8; 32].into(),
             claimed_l2_timestamp: 0,
+            claimed_l2_block_number: 0,
         });
         raw_header.account_update = Some(
             RawAccountUpdate {
@@ -434,6 +448,7 @@ mod test {
             agreed_pre_state: [0u8; 32].into(),
             claimed_post_state: [0u8; 32].into(),
             claimed_l2_timestamp: 2,
+            claimed_l2_block_number: 0,
         });
         raw_header.account_update = Some(
             RawAccountUpdate {
@@ -461,6 +476,7 @@ mod test {
             agreed_pre_state: [0u8; 32].into(),
             claimed_post_state: [0u8; 32].into(),
             claimed_l2_timestamp: 2,
+            claimed_l2_block_number: 0,
         });
         raw_header.account_update = Some(
             RawAccountUpdate {
