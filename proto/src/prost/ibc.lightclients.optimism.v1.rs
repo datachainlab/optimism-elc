@@ -85,10 +85,16 @@ pub struct L1Header {
 #[allow(clippy::derive_partial_eq_without_eq)]
 #[derive(Clone, PartialEq, ::prost::Message)]
 pub struct Derivation {
+    /// The super root the transition starts from. Must equal ConsensusState.super_root at
+    /// the trusted height.
     #[prost(bytes = "vec", tag = "1")]
     pub agreed_pre_state: ::prost::alloc::vec::Vec<u8>,
+    /// The super root the transition is claimed to reach.
     #[prost(bytes = "vec", tag = "2")]
     pub claimed_post_state: ::prost::alloc::vec::Vec<u8>,
+    /// The timestamp claimed_post_state is taken at. The transition advances one second at a
+    /// time until it reaches this, and it must be the timestamp of a block of the chain
+    /// identified by ClientState.chain_id.
     #[prost(uint64, tag = "3")]
     pub claimed_l2_timestamp: u64,
 }
@@ -116,13 +122,10 @@ pub struct Header {
 #[allow(clippy::derive_partial_eq_without_eq)]
 #[derive(Clone, PartialEq, ::prost::Message)]
 pub struct ConsensusState {
-    /// storage_root and timestamp belong to the chain identified by ClientState.chain_id.
     #[prost(bytes = "vec", tag = "1")]
     pub storage_root: ::prost::alloc::vec::Vec<u8>,
     #[prost(uint64, tag = "2")]
     pub timestamp: u64,
-    /// The super root over every chain in the dependency set. It was taken at the timestamp
-    /// above, so that is not repeated here.
     #[prost(bytes = "vec", tag = "3")]
     pub super_root: ::prost::alloc::vec::Vec<u8>,
     #[prost(uint64, tag = "4")]
