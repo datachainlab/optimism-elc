@@ -121,8 +121,8 @@ pub struct ConsensusState {
     pub storage_root: ::prost::alloc::vec::Vec<u8>,
     #[prost(uint64, tag = "2")]
     pub timestamp: u64,
-    /// The super root over every chain in the dependency set. Its timestamp is the client's
-    /// height, so it is not repeated here.
+    /// The super root over every chain in the dependency set. It was taken at the timestamp
+    /// above, so that is not repeated here.
     #[prost(bytes = "vec", tag = "3")]
     pub super_root: ::prost::alloc::vec::Vec<u8>,
     #[prost(uint64, tag = "4")]

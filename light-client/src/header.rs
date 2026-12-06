@@ -112,9 +112,21 @@ impl<const L1_SYNC_COMMITTEE_SIZE: usize> Header<L1_SYNC_COMMITTEE_SIZE> {
         }
 
         // Ensure honest derivation
-        self.derivation
+        let derived = self
+            .derivation
             .verify(chain_id, self.oracle.clone())
-            .map_err(|e| Error::DerivationError(self.derivation.clone(), self.oracle.len(), e))
+            .map_err(|e| Error::DerivationError(self.derivation.clone(), self.oracle.len(), e))?;
+
+        // The super root carries the tracked chain's latest block at or before its timestamp, so
+        // requiring the two to be equal admits one super root per block and lets the block number
+        // be this client's height.
+        if derived.super_root.timestamp != derived.target_header.timestamp {
+            return Err(Error::UnexpectedSuperRootTimestamp(
+                derived.super_root.timestamp,
+                derived.target_header.timestamp,
+            ));
+        }
+        Ok(derived)
     }
 }
 

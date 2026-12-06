@@ -133,9 +133,9 @@ This state consists of two components: `ClientState` and `ConsensusState`.
 
 ### Heights
 
-The revision height of this client is the **timestamp of the super root**, not a block number of the tracked chain.
+The revision height of this client is a **block number of the tracked chain**, and `update_client` only accepts a cluster state whose timestamp is exactly the timestamp of that block.
 
-The superchain state transition advances once per second, while the block time of a chain may be longer. Several consecutive cluster states therefore correspond to the same block of the tracked chain. Were heights block numbers, those distinct cluster states would collapse onto a single height and overwrite one another's `ConsensusState`. A super root timestamp is unique per cluster state, and the block of the tracked chain at that height remains recoverable from it through the mapping described in *Timestamps and L2 Blocks*.
+The superchain state transition advances once per second, while the block time of a chain may be longer, so several consecutive cluster states carry the same block of the tracked chain. Without the restriction those states would collapse onto one height and overwrite one another's `ConsensusState`. With it, a height admits exactly one cluster state: the block fixes the timestamp through the grid described in *Timestamps and L2 Blocks*, and the timestamp fixes the super root through the state transition. The client does not need the chain's genesis or block time to enforce this — it compares the timestamp the state transition produced against the timestamp of the block the super root commits to.
 
 ### Inputs
 

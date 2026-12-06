@@ -83,6 +83,8 @@ pub enum Error {
     UnexpectedEmptyDerivations,
     #[error("UnexpectedTrustedSuperRoot: request={0:?} consensus={1:?}")]
     UnexpectedTrustedSuperRoot(B256, B256),
+    #[error("UnexpectedSuperRootTimestamp: super_root={0} header={1}")]
+    UnexpectedSuperRootTimestamp(u64, u64),
     #[error("UnexpectedTrustedOutputRoot: request={0:?} consensus={1:?}")]
     UnexpectedTrustedOutputRoot(B256, B256),
     #[error("UnexpectedAgreedPreState: err={0:?}")]
