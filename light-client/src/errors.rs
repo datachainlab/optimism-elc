@@ -11,7 +11,7 @@ use ethereum_consensus::types::Address;
 use ethereum_light_client_types::errors::Error as EthLightClientTypesError;
 use ethereum_light_client_verifier::errors::Error as L1VerifyError;
 use light_client::types::{ClientId, Height, TimeError, TypeError};
-use optimism_derivation::interop::InteropDerivation;
+use optimism_derivation::derivation::Derivation;
 
 #[derive(thiserror::Error, Debug)]
 pub enum Error {
@@ -104,7 +104,7 @@ pub enum Error {
     #[error("L1HeaderDeterministicToLatestVerifyError: index={0}, prev_updated_as_next={1:?} prev={2:?}, err={3:?}")]
     L1HeaderDeterministicToLatestVerifyError(usize, bool, L1ConsensusState, Box<Error>),
     #[error("DerivationError: derivation={0:?}, preimage_size={1:?} err={2:?}")]
-    DerivationError(InteropDerivation, usize, optimism_derivation::errors::Error),
+    DerivationError(Derivation, usize, optimism_derivation::errors::Error),
     #[error("ProtoMissingFieldError: field={0}")]
     ProtoMissingFieldError(String),
     #[error("ZeroL1ExecutionBlockNumberError")]

@@ -6,7 +6,7 @@ use alloc::vec::Vec;
 use alloy_primitives::B256;
 use ethereum_light_client_types::consensus::AccountUpdateInfo;
 use light_client::types::{Any, Height};
-use optimism_derivation::interop::{InteropDerivation, InteropVerifyResult};
+use optimism_derivation::derivation::{Derivation, VerifyResult};
 use optimism_derivation::oracle::MemoryOracleClient;
 use optimism_derivation::types::Preimages;
 use optimism_ibc_proto::google::protobuf::Any as IBCAny;
@@ -83,7 +83,7 @@ pub struct Header<const L1_SYNC_COMMITTEE_SIZE: usize> {
     pub trusted_height: Height,
     pub account_update: AccountUpdateInfo,
     l1_headers: L1Headers<L1_SYNC_COMMITTEE_SIZE>,
-    derivation: InteropDerivation,
+    derivation: Derivation,
     claimed_l2_block_number: u64,
     oracle: MemoryOracleClient,
 }
@@ -103,7 +103,7 @@ impl<const L1_SYNC_COMMITTEE_SIZE: usize> Header<L1_SYNC_COMMITTEE_SIZE> {
         &self,
         chain_id: u64,
         trusted_super_root: B256,
-    ) -> Result<InteropVerifyResult, Error> {
+    ) -> Result<VerifyResult, Error> {
         // Ensure trusted
         if self.derivation.agreed_pre_state != trusted_super_root {
             return Err(Error::UnexpectedTrustedSuperRoot(
@@ -153,7 +153,7 @@ impl<const L1_SYNC_COMMITTEE_SIZE: usize> TryFrom<RawHeader> for Header<L1_SYNC_
         }
         let raw_derivation = header.derivation.ok_or(Error::UnexpectedEmptyDerivations)?;
 
-        let derivation = InteropDerivation::new(
+        let derivation = Derivation::new(
             B256::from(
                 deterministic_to_latest
                     .last()

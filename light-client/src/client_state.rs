@@ -203,10 +203,7 @@ impl ClientState {
             },
         }?;
 
-        Ok(Self {
-            frozen: true,
-            ..self.clone()
-        })
+        Ok(self.clone().freeze())
     }
 }
 

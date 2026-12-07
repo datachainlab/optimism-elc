@@ -4,7 +4,6 @@ extern crate alloc;
 
 pub mod derivation;
 pub mod errors;
-pub mod interop;
 pub mod oracle;
 pub mod types;
 
