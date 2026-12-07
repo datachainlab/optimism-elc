@@ -90,11 +90,13 @@ impl ClientState {
         // Ensure L2 header is valid
         let derived = header.verify_l2(self.chain_id, trusted_consensus_state.super_root)?;
         let l2_header = derived.target_header;
-        // The tracked chain may produce no block over the proven range, in which case its L1
-        // origin is unchanged.
+        // The derivation reports no L1 origin when the tracked chain produced no block over the
+        // proven range. A header that `verify_l2` accepted ends on a block of that chain and
+        // starts before it, so it always produces one; no origin here means the height the
+        // client is about to store does not identify a single cluster state.
         let l1_origin = derived
             .target_l1_origin
-            .unwrap_or(trusted_consensus_state.l1_origin);
+            .ok_or(Error::MissingTargetL1Origin)?;
 
         // Ensure account storage is valid
         let execution_verifier = ExecutionVerifier;

@@ -87,6 +87,8 @@ pub enum Error {
     UnexpectedSuperRootTimestamp(u64, u64),
     #[error("UnexpectedClaimedL2BlockNumber: claimed={0} header={1}")]
     UnexpectedClaimedL2BlockNumber(u64, u64),
+    #[error("MissingTargetL1Origin")]
+    MissingTargetL1Origin,
     #[error("UnexpectedTrustedOutputRoot: request={0:?} consensus={1:?}")]
     UnexpectedTrustedOutputRoot(B256, B256),
     #[error("UnexpectedAgreedPreState: err={0:?}")]
