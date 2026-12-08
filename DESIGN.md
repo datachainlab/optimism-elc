@@ -121,12 +121,14 @@ This state consists of two components: `ClientState` and `ConsensusState`.
 
 - **`ClientState`**
     - Created by `create_client`and stored persistently for each OP ELC instance.
-    - Most fields in this structure are immutable configuration parameters, such as the identifier of the L1 chain, the dependency set of the interop cluster, the identifier of the L2 chain tracked within that cluster, or the address of the target smart contract.
+    - Most fields in this structure are immutable configuration parameters, such as the identifier of the L1 chain, the identifier of the L2 chain tracked within the cluster, or the address of the target smart contract.
+    - It does not name the other chains of the cluster. Which chains a state transition covers is fixed by the leaves of the super root the transition starts from, and the dependency set itself is read from the preimage oracle.
     - Mutable fields include, for example, the latest verified height.
 - **`ConsensusState`**
     - Created by `create_client` and `update_client`, and stored per height.
     - Contains:
         - The storage root of the target smart contract at the corresponding L2 block of the tracked chain
+        - That block's timestamp
         - The super root the cluster agreed on at that height
         - Sync committee data (current and next) used to verify future L1 heads
         (This data enables the client to verify the validity of the L1 head during the next `update_client` operation)
@@ -152,17 +154,18 @@ This section outlines the key data structures used in the Optimism Enclave Light
 
 - `optimism_elc::ClientState`
     - L1 immutable configuration
-    - the dependency set of the interop cluster and the identifier of the tracked L2 chain
+    - the identifier of the tracked L2 chain
     - latest height
     - flag that specifies whether this client is frozen or not
 - `optimism_elc::ConsensusState` (for each height)
     - storage root (of the target smart contract)
+    - timestamp (of the tracked chain's block at this height)
     - super root (of the interop cluster)
     - L1 origin
     - sync committee information
 - `optimism_elc::Header`
     - newly claimed L1 block information
-    - the claimed cluster state transition: the agreed pre-state super root, the claimed post-state super root, and the claimed timestamp
+    - the claimed cluster state transition: the agreed pre-state super root, the claimed post-state super root, the claimed timestamp, and the block number of the tracked chain that timestamp belongs to
     - proof data that support the above claims
         - proof required for sync committee protocol
         - preimages required for the superchain state transition
@@ -183,10 +186,12 @@ This section describes the core functions that make up the Optimism Enclave Ligh
         2. `optimism_elc::Header::verify_l2`
             - verifies that the agreed pre-state is the super root held by the trusted `ConsensusState`
             - executes the superchain state transition using the offline preimage oracle
-                - logic: `optimism_derivation::interop::run` (≒ `kona_client::interop::run`)
+                - logic: `optimism_derivation::derivation::run` (≒ `kona_client::interop::run`)
                 - oracle: `optimism_derivation::MemoryOracleClient`
             - verifies that the resulting super root is identical to the claimed post-state
             - resolves the L2 head of the tracked chain from the verified super root
+            - verifies that the resulting super root's timestamp is that head's timestamp, which is what makes a height identify one cluster state
+            - verifies that the claimed block number is that head's number, so the height the client stores is the one the submitter expects
         3. `optimism_elc::AccountUpdateInfo::verify_account_proof`
             - verifies that the storage root of the target smart contract is included in the resolved L2 head’s state trie
         4. `optimism_elc::validate_state_timestamp_within_trusting_period` 
@@ -217,7 +222,7 @@ This section outlines the security assumptions under which the Optimism Enclave 
 
 ### Interop Cluster Assumptions
 
-- The **dependency set is constant** over the range of states a client instance verifies.
+- The **dependency set is constant** over the range of states a client instance verifies. The client does not pin it: the chains covered come from the super root it starts from, and the set's own parameters are read from the preimage oracle, which for a registered cluster means the superchain registry the enclave was built with.
 - The tracked chain cannot advance on its own: a new cluster state exists only once **every** chain in the dependency set has reached the corresponding timestamp. A chain halting therefore halts updates of this client, even if the tracked chain itself is healthy.
 
 ### Preimage Oracle / Cryptographic Commitment Assumptions
