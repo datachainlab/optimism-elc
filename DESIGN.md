@@ -10,11 +10,11 @@ An Optimism-based L2 chain may belong to an **interop cluster**: a set of chains
 
 This section describes an overview of the Optimism ELC (hereafter referred to as "OP ELC").
 
-The first is the purpose of the OP ELC. When an OP ELC instance is initialized, a specific interop cluster, a specific L2 chain within that cluster, and a specific smart contract (address) deployed on that chain are designated. These parameters remain constant within the OP ELC instance. Based on this configuration, the OP ELC aims to verify whether a given data exists or does not exist in a specified storage slot of the specified smart contract at a particular point in time on the designated L2 chain.
+The first is the purpose of the OP ELC. When an OP ELC instance is initialized, a specific interop cluster, a specific L2 chain within that cluster, and a specific smart contract (address) deployed on that chain are designated. These parameters remain constant within the OP ELC instance. Based on this configuration, the OP ELC aims to verify whether a given data exists or does not exist in a specified storage slot of the specified smart contract at a particular block height on the designated L2 chain.
 
 Functionally, OP ELC provides two types of verification operations, which together fulfill the stated objective:
 
-- Verification of the storage root of the target smart contract at a given height (`update_client`)
+- Verification of the storage root of the target smart contract at a given block height (`update_client`)
 - Verification of the presence or absence of slot data under the given storage root (`verify_membership`)
 
 The latter one is a simple Merkle proof against the storage root. The former is implemented through the following three-step verification procedure:
@@ -123,9 +123,9 @@ This state consists of two components: `ClientState` and `ConsensusState`.
     - Created by `create_client`and stored persistently for each OP ELC instance.
     - Most fields in this structure are immutable configuration parameters, such as the identifier of the L1 chain, the identifier of the L2 chain tracked within the cluster, or the address of the target smart contract.
     - It does not name the other chains of the cluster. Which chains a state transition covers is fixed by the leaves of the super root the transition starts from, and the dependency set itself is read from the preimage oracle.
-    - Mutable fields include, for example, the latest verified height.
+    - Mutable fields include, for example, the latest verified L2 block height.
 - **`ConsensusState`**
-    - Created by `create_client` and `update_client`, and stored per height.
+    - Created by `create_client` and `update_client`, and stored per L2 block height.
     - Contains:
         - The storage root of the target smart contract at the corresponding L2 block of the tracked chain
         - That block's timestamp
@@ -155,9 +155,9 @@ This section outlines the key data structures used in the Optimism Enclave Light
 - `optimism_elc::ClientState`
     - L1 immutable configuration
     - the identifier of the tracked L2 chain
-    - latest height
+    - latest L2 height
     - flag that specifies whether this client is frozen or not
-- `optimism_elc::ConsensusState` (for each height)
+- `optimism_elc::ConsensusState` (for each L2 height)
     - storage root (of the target smart contract)
     - timestamp (of the tracked chain's block at this height)
     - super root (of the interop cluster)
