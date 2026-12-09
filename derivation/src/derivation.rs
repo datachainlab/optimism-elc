@@ -64,11 +64,7 @@ impl Derivation {
         }
     }
 
-    pub fn verify<C: Comms>(
-        &self,
-        target_chain_id: u64,
-        oracle: C,
-    ) -> Result<VerifyResult, Error> {
+    pub fn verify<C: Comms>(&self, target_chain_id: u64, oracle: C) -> Result<VerifyResult, Error> {
         kona_proof::block_on(self.run(target_chain_id, oracle))
     }
 
