@@ -102,12 +102,13 @@ This section describes the basic architecture of the Optimism Enclave Light Clie
 
 ### Operations
 
-The OP ELC runs within a Trusted Execution Environment (TEE) via the Light Client Proxy (LCP). It receives inputs through the LCP and performs one of the following four operations:
+The OP ELC runs within a Trusted Execution Environment (TEE) via the Light Client Proxy (LCP). It receives inputs through the LCP and performs one of the following five operations:
 
 - `create_client`: Initializes a new OP ELC instance.
 - `update_client`: Updates the internal state of an existing OP ELC instance.
 - `verify_membership`: Verifies that specified data exists in the target smart contract at a given block height.
 - `verify_non_membership`: Verifies that specified data does not exist in the target smart contract at a given block height.
+- `submit_misbehaviour`: Freezes an OP ELC instance on proof of the misbehaviour described in section 7.
 
 For all of these operations, the OP ELC first verifies the input. If the verification is successful, it returns a signed response proving the result.
 
@@ -192,10 +193,12 @@ This section describes the core functions that make up the Optimism Enclave Ligh
             - resolves the L2 head of the tracked chain from the verified super root
             - verifies that the resulting super root's timestamp is that head's timestamp, which is what makes a height identify one cluster state
             - verifies that the claimed block number is that head's number, so the height the client stores is the one the submitter expects
-        3. `optimism_elc::AccountUpdateInfo::verify_account_proof`
+        3. `ethereum_light_client_types::commitment::verify_account_storage`
             - verifies that the storage root of the target smart contract is included in the resolved L2 head’s state trie
-        4. `optimism_elc::validate_state_timestamp_within_trusting_period` 
-            - verifies that the claimed state has not expired the trusting period
+        4. `ethereum_light_client_types::time::validate_state_timestamp_within_trusting_period`
+            - verifies that the trusted `ConsensusState` has not outlived the trusting period. The L1 timestamp it holds is what is checked, since the cluster state is derived from L1
+        5. `ethereum_light_client_types::time::validate_header_timestamp_not_future`
+            - verifies that the newly claimed L1 head is not further ahead of the current time than the configured clock drift allows
 - `optimism_elc::ClientState::verify_membership`
     - verifies that a state (e.g. IBC packet) exists in the verified storage trie (`ConsensusState::storage_root`)
 - `optimism_elc::ClientState::verify_non_membership`
