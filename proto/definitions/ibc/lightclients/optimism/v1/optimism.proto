@@ -55,9 +55,18 @@ message L1Header {
 }
 
 message Derivation {
-  bytes agreed_l2_output_root = 1;
-  bytes l2_output_root = 2;
-  uint64 l2_block_number = 3;
+  // The super root the transition starts from. Must equal ConsensusState.super_root at
+  // the trusted height.
+  bytes agreed_pre_state = 1;
+  // The super root the transition is claimed to reach.
+  bytes claimed_post_state = 2;
+  // The timestamp claimed_post_state is taken at. The transition advances one second at a
+  // time until it reaches this, and it must be the timestamp of a block of the chain
+  // identified by ClientState.chain_id.
+  uint64 claimed_l2_timestamp = 3;
+  // That block's number, which is the height this header updates the client to. It is not
+  // an input to the transition; it is checked against the block the transition reached.
+  uint64 claimed_l2_block_number = 4;
 }
 
 message Header {
@@ -75,7 +84,7 @@ message Header {
 message ConsensusState {
   bytes storage_root = 1;
   uint64 timestamp = 2;
-  bytes output_root = 3;
+  bytes super_root = 3;
 
   uint64 l1_slot = 4;
   bytes l1_current_sync_committee = 5;
@@ -122,6 +131,10 @@ message Misbehaviour {
   // L1 block which the resolved FaultDisputeGameFactory.create(gameType, rootClaim, extraData) is called at
   FaultDisputeGameProof submitted_l1_proof = 9;
   repeated bytes l1_header_history = 10;
+
+  // Only for past game
+  // The preimage of ConsensusState.super_root, encoded like super_root_proof.
+  bytes trusted_super_root_proof = 11;
 }
 
 message FinalizedHeaderMisbehaviour {

@@ -88,8 +88,15 @@ impl ClientState {
         )?;
 
         // Ensure L2 header is valid
-        let (l2_header, l1_origin, l2_output_root) =
-            header.verify_l2(self.chain_id, trusted_consensus_state.output_root)?;
+        let derived = header.verify_l2(self.chain_id, trusted_consensus_state.super_root)?;
+        let l2_header = derived.target_header;
+        // The derivation reports no L1 origin when the tracked chain produced no block over the
+        // proven range. A header that `verify_l2` accepted ends on a block of that chain and
+        // starts before it, so it always produces one; no origin here means the height the
+        // client is about to store does not identify a single cluster state.
+        let l1_origin = derived
+            .target_l1_origin
+            .ok_or(Error::MissingTargetL1Origin)?;
 
         // Ensure account storage is valid
         let execution_verifier = ExecutionVerifier;
@@ -124,7 +131,7 @@ impl ClientState {
         let new_consensus_state = ConsensusState {
             storage_root: header.account_update.account_storage_root,
             timestamp: new_timestamp(l2_header.timestamp)?,
-            output_root: l2_output_root,
+            super_root: derived.super_root.hash(),
             l1_slot: l1_consensus.slot,
             l1_current_sync_committee: l1_consensus.current_sync_committee,
             l1_next_sync_committee: l1_consensus.next_sync_committee,
@@ -191,15 +198,12 @@ impl ClientState {
                     &self.fault_dispute_game_config,
                     &l1_cons_state,
                     self.chain_id,
-                    trusted_consensus_state.output_root,
+                    trusted_consensus_state.super_root,
                 ),
             },
         }?;
 
-        Ok(Self {
-            frozen: true,
-            ..self.clone()
-        })
+        Ok(self.clone().freeze())
     }
 }
 

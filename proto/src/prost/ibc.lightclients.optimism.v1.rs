@@ -85,12 +85,22 @@ pub struct L1Header {
 #[allow(clippy::derive_partial_eq_without_eq)]
 #[derive(Clone, PartialEq, ::prost::Message)]
 pub struct Derivation {
+    /// The super root the transition starts from. Must equal ConsensusState.super_root at
+    /// the trusted height.
     #[prost(bytes = "vec", tag = "1")]
-    pub agreed_l2_output_root: ::prost::alloc::vec::Vec<u8>,
+    pub agreed_pre_state: ::prost::alloc::vec::Vec<u8>,
+    /// The super root the transition is claimed to reach.
     #[prost(bytes = "vec", tag = "2")]
-    pub l2_output_root: ::prost::alloc::vec::Vec<u8>,
+    pub claimed_post_state: ::prost::alloc::vec::Vec<u8>,
+    /// The timestamp claimed_post_state is taken at. The transition advances one second at a
+    /// time until it reaches this, and it must be the timestamp of a block of the chain
+    /// identified by ClientState.chain_id.
     #[prost(uint64, tag = "3")]
-    pub l2_block_number: u64,
+    pub claimed_l2_timestamp: u64,
+    /// That block's number, which is the height this header updates the client to. It is not
+    /// an input to the transition; it is checked against the block the transition reached.
+    #[prost(uint64, tag = "4")]
+    pub claimed_l2_block_number: u64,
 }
 #[allow(clippy::derive_partial_eq_without_eq)]
 #[derive(Clone, PartialEq, ::prost::Message)]
@@ -121,7 +131,7 @@ pub struct ConsensusState {
     #[prost(uint64, tag = "2")]
     pub timestamp: u64,
     #[prost(bytes = "vec", tag = "3")]
-    pub output_root: ::prost::alloc::vec::Vec<u8>,
+    pub super_root: ::prost::alloc::vec::Vec<u8>,
     #[prost(uint64, tag = "4")]
     pub l1_slot: u64,
     #[prost(bytes = "vec", tag = "5")]
@@ -192,6 +202,10 @@ pub struct Misbehaviour {
     pub submitted_l1_proof: ::core::option::Option<FaultDisputeGameProof>,
     #[prost(bytes = "vec", repeated, tag = "10")]
     pub l1_header_history: ::prost::alloc::vec::Vec<::prost::alloc::vec::Vec<u8>>,
+    /// Only for past game
+    /// The preimage of ConsensusState.super_root, encoded like super_root_proof.
+    #[prost(bytes = "vec", tag = "11")]
+    pub trusted_super_root_proof: ::prost::alloc::vec::Vec<u8>,
 }
 #[allow(clippy::derive_partial_eq_without_eq)]
 #[derive(Clone, PartialEq, ::prost::Message)]

@@ -6,7 +6,7 @@ use alloc::vec::Vec;
 use alloy_primitives::B256;
 use ethereum_light_client_types::consensus::AccountUpdateInfo;
 use light_client::types::{Any, Height};
-use optimism_derivation::derivation::Derivation;
+use optimism_derivation::derivation::{Derivation, VerifyResult};
 use optimism_derivation::oracle::MemoryOracleClient;
 use optimism_derivation::types::Preimages;
 use optimism_ibc_proto::google::protobuf::Any as IBCAny;
@@ -14,11 +14,6 @@ use optimism_ibc_proto::ibc::lightclients::optimism::v1::Header as RawHeader;
 use prost::Message;
 
 pub const OPTIMISM_HEADER_TYPE_URL: &str = "/ibc.lightclients.optimism.v1.Header";
-
-pub struct VerifyResult {
-    pub l2_header: alloy_consensus::Header,
-    pub l2_output_root: B256,
-}
 
 #[derive(Clone, Debug)]
 pub struct L1Headers<const L1_SYNC_COMMITTEE_SIZE: usize> {
@@ -89,6 +84,7 @@ pub struct Header<const L1_SYNC_COMMITTEE_SIZE: usize> {
     pub account_update: AccountUpdateInfo,
     l1_headers: L1Headers<L1_SYNC_COMMITTEE_SIZE>,
     derivation: Derivation,
+    claimed_l2_block_number: u64,
     oracle: MemoryOracleClient,
 }
 
@@ -106,22 +102,38 @@ impl<const L1_SYNC_COMMITTEE_SIZE: usize> Header<L1_SYNC_COMMITTEE_SIZE> {
     pub fn verify_l2(
         &self,
         chain_id: u64,
-        trusted_output_root: B256,
-    ) -> Result<(alloy_consensus::Header, u64, B256), Error> {
+        trusted_super_root: B256,
+    ) -> Result<VerifyResult, Error> {
         // Ensure trusted
-        if self.derivation.agreed_l2_output_root != trusted_output_root {
-            return Err(Error::UnexpectedTrustedOutputRoot(
-                self.derivation.agreed_l2_output_root,
-                trusted_output_root,
+        if self.derivation.agreed_pre_state != trusted_super_root {
+            return Err(Error::UnexpectedTrustedSuperRoot(
+                self.derivation.agreed_pre_state,
+                trusted_super_root,
             ));
         }
 
         // Ensure honest derivation
-        let result = self
+        let derived = self
             .derivation
             .verify(chain_id, self.oracle.clone())
             .map_err(|e| Error::DerivationError(self.derivation.clone(), self.oracle.len(), e))?;
-        Ok((result.0, result.1, self.derivation.l2_output_root))
+
+        // The super root carries the tracked chain's latest block at or before its timestamp, so
+        // requiring the two to be equal admits one super root per block and lets the block number
+        // be this client's height.
+        if derived.super_root.timestamp != derived.target_header.timestamp {
+            return Err(Error::UnexpectedSuperRootTimestamp(
+                derived.super_root.timestamp,
+                derived.target_header.timestamp,
+            ));
+        }
+        if self.claimed_l2_block_number != derived.target_header.number {
+            return Err(Error::UnexpectedClaimedL2BlockNumber(
+                self.claimed_l2_block_number,
+                derived.target_header.number,
+            ));
+        }
+        Ok(derived)
     }
 }
 
@@ -150,11 +162,11 @@ impl<const L1_SYNC_COMMITTEE_SIZE: usize> TryFrom<RawHeader> for Header<L1_SYNC_
                     .block_hash
                     .0,
             ),
-            B256::try_from(raw_derivation.agreed_l2_output_root.as_slice())
-                .map_err(Error::UnexpectedAgreedL2HeadOutput)?,
-            B256::try_from(raw_derivation.l2_output_root.as_slice())
-                .map_err(Error::UnexpectedL2OutputRoot)?,
-            raw_derivation.l2_block_number,
+            B256::try_from(raw_derivation.agreed_pre_state.as_slice())
+                .map_err(Error::UnexpectedAgreedPreState)?,
+            B256::try_from(raw_derivation.claimed_post_state.as_slice())
+                .map_err(Error::UnexpectedClaimedPostState)?,
+            raw_derivation.claimed_l2_timestamp,
         );
 
         let preimages =
@@ -180,6 +192,7 @@ impl<const L1_SYNC_COMMITTEE_SIZE: usize> TryFrom<RawHeader> for Header<L1_SYNC_
             ),
             account_update: account_update_info,
             derivation,
+            claimed_l2_block_number: raw_derivation.claimed_l2_block_number,
             oracle,
         })
     }
@@ -240,9 +253,10 @@ mod test {
         let mut raw_header = get_empty_raw_header();
         raw_header.derivation = Some(
             optimism_ibc_proto::ibc::lightclients::optimism::v1::Derivation {
-                agreed_l2_output_root: vec![],
-                l2_output_root: vec![],
-                l2_block_number: 0,
+                agreed_pre_state: vec![],
+                claimed_post_state: vec![],
+                claimed_l2_timestamp: 0,
+                claimed_l2_block_number: 0,
             },
         );
         let err = Header::<{ ethereum_consensus::preset::minimal::PRESET.SYNC_COMMITTEE_SIZE} >::try_from(raw_header).unwrap_err();
@@ -258,14 +272,15 @@ mod test {
         raw_header.deterministic_to_latest = vec![get_raw_l1_header()];
         raw_header.derivation = Some(
             optimism_ibc_proto::ibc::lightclients::optimism::v1::Derivation {
-                agreed_l2_output_root: vec![],
-                l2_output_root: vec![],
-                l2_block_number: 0,
+                agreed_pre_state: vec![],
+                claimed_post_state: vec![],
+                claimed_l2_timestamp: 0,
+                claimed_l2_block_number: 0,
             },
         );
         let err = Header::<{ ethereum_consensus::preset::minimal::PRESET.SYNC_COMMITTEE_SIZE} >::try_from(raw_header).unwrap_err();
         match err {
-            Error::UnexpectedAgreedL2HeadOutput(_) => {}
+            Error::UnexpectedAgreedPreState(_) => {}
             _ => panic!("Unexpected error: {:?}", err),
         }
     }
@@ -276,14 +291,15 @@ mod test {
         raw_header.deterministic_to_latest = vec![get_raw_l1_header()];
         raw_header.derivation = Some(
             optimism_ibc_proto::ibc::lightclients::optimism::v1::Derivation {
-                agreed_l2_output_root: [0u8; 32].into(),
-                l2_output_root: vec![],
-                l2_block_number: 0,
+                agreed_pre_state: [0u8; 32].into(),
+                claimed_post_state: vec![],
+                claimed_l2_timestamp: 0,
+                claimed_l2_block_number: 0,
             },
         );
         let err = Header::<{ ethereum_consensus::preset::minimal::PRESET.SYNC_COMMITTEE_SIZE} >::try_from(raw_header).unwrap_err();
         match err {
-            Error::UnexpectedL2OutputRoot(_) => {}
+            Error::UnexpectedClaimedPostState(_) => {}
             _ => panic!("Unexpected error: {:?}", err),
         }
     }
@@ -294,9 +310,10 @@ mod test {
         raw_header.deterministic_to_latest = vec![get_raw_l1_header()];
         raw_header.derivation = Some(
             optimism_ibc_proto::ibc::lightclients::optimism::v1::Derivation {
-                agreed_l2_output_root: [0u8; 32].into(),
-                l2_output_root: [0u8; 32].into(),
-                l2_block_number: 0,
+                agreed_pre_state: [0u8; 32].into(),
+                claimed_post_state: [0u8; 32].into(),
+                claimed_l2_timestamp: 0,
+                claimed_l2_block_number: 0,
             },
         );
         let err = Header::<{ ethereum_consensus::preset::minimal::PRESET.SYNC_COMMITTEE_SIZE} >::try_from(raw_header).unwrap_err();
@@ -311,9 +328,10 @@ mod test {
         let mut raw_header = get_empty_raw_header();
         raw_header.deterministic_to_latest = vec![get_raw_l1_header()];
         raw_header.derivation = Some(RawDerivation {
-            agreed_l2_output_root: [0u8; 32].into(),
-            l2_output_root: [0u8; 32].into(),
-            l2_block_number: 0,
+            agreed_pre_state: [0u8; 32].into(),
+            claimed_post_state: [0u8; 32].into(),
+            claimed_l2_timestamp: 0,
+            claimed_l2_block_number: 0,
         });
         raw_header.account_update = Some(
             RawAccountUpdate {
@@ -333,9 +351,10 @@ mod test {
         let mut raw_header = get_empty_raw_header();
         raw_header.deterministic_to_latest = vec![get_raw_l1_header()];
         raw_header.derivation = Some(RawDerivation {
-            agreed_l2_output_root: [0u8; 32].into(),
-            l2_output_root: [0u8; 32].into(),
-            l2_block_number: 0,
+            agreed_pre_state: [0u8; 32].into(),
+            claimed_post_state: [0u8; 32].into(),
+            claimed_l2_timestamp: 0,
+            claimed_l2_block_number: 0,
         });
         raw_header.account_update = Some(
             RawAccountUpdate {
@@ -426,9 +445,10 @@ mod test {
         let mut raw_header = get_empty_raw_header();
         raw_header.deterministic_to_latest = vec![get_raw_l1_header()];
         raw_header.derivation = Some(RawDerivation {
-            agreed_l2_output_root: [0u8; 32].into(),
-            l2_output_root: [0u8; 32].into(),
-            l2_block_number: 2,
+            agreed_pre_state: [0u8; 32].into(),
+            claimed_post_state: [0u8; 32].into(),
+            claimed_l2_timestamp: 2,
+            claimed_l2_block_number: 0,
         });
         raw_header.account_update = Some(
             RawAccountUpdate {
@@ -443,7 +463,7 @@ mod test {
         let header = Header::<{ ethereum_consensus::preset::minimal::PRESET.SYNC_COMMITTEE_SIZE} >::try_from(raw_header).unwrap();
         let err = header.verify_l2(1, [1u8; 32].into()).unwrap_err();
         match err {
-            Error::UnexpectedTrustedOutputRoot(_, _) => {}
+            Error::UnexpectedTrustedSuperRoot(_, _) => {}
             _ => panic!("Unexpected error: {:?}", err),
         }
     }
@@ -453,9 +473,10 @@ mod test {
         let mut raw_header = get_empty_raw_header();
         raw_header.deterministic_to_latest = vec![get_raw_l1_header()];
         raw_header.derivation = Some(RawDerivation {
-            agreed_l2_output_root: [0u8; 32].into(),
-            l2_output_root: [0u8; 32].into(),
-            l2_block_number: 2,
+            agreed_pre_state: [0u8; 32].into(),
+            claimed_post_state: [0u8; 32].into(),
+            claimed_l2_timestamp: 2,
+            claimed_l2_block_number: 0,
         });
         raw_header.account_update = Some(
             RawAccountUpdate {
@@ -469,7 +490,7 @@ mod test {
         });
         let header = Header::<{ ethereum_consensus::preset::minimal::PRESET.SYNC_COMMITTEE_SIZE} >::try_from(raw_header).unwrap();
         let err = header
-            .verify_l2(1, header.derivation.agreed_l2_output_root)
+            .verify_l2(1, header.derivation.agreed_pre_state)
             .unwrap_err();
         match err {
             Error::DerivationError(_, _, _) => {}

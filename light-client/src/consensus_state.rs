@@ -21,8 +21,8 @@ pub struct ConsensusState {
     pub storage_root: H256,
     /// timestamp from execution payload
     pub timestamp: Time,
-    /// The agreed l2 output root
-    pub output_root: B256,
+    /// The agreed super root over every chain in the dependency set
+    pub super_root: B256,
 
     /// L1 Consensus
     /// finalized header's slot
@@ -62,13 +62,13 @@ impl TryFrom<RawConsensusState> for ConsensusState {
             .map_err(Error::UnexpectedConsensusStorageRoot)?;
         let storage_root = H256::from(storage_root.0);
         let timestamp = new_timestamp(value.timestamp)?;
-        let output_root =
-            B256::try_from(value.output_root.as_slice()).map_err(Error::UnexpectedOutputRoot)?;
+        let super_root =
+            B256::try_from(value.super_root.as_slice()).map_err(Error::UnexpectedSuperRoot)?;
 
         Ok(Self {
             storage_root,
             timestamp,
-            output_root,
+            super_root,
             // L1
             l1_slot: value.l1_slot.into(),
             l1_timestamp: new_timestamp(value.l1_timestamp)?,
@@ -86,7 +86,7 @@ impl From<ConsensusState> for RawConsensusState {
         Self {
             storage_root: value.storage_root.0.to_vec(),
             timestamp: value.timestamp.as_unix_timestamp_secs(),
-            output_root: value.output_root.to_vec(),
+            super_root: value.super_root.to_vec(),
             // L1
             l1_slot: value.l1_slot.into(),
             l1_current_sync_committee: value.l1_current_sync_committee.to_vec(),

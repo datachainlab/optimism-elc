@@ -57,8 +57,8 @@ pub enum Error {
     // ConsState error
     #[error("UnexpectedConsensusStorageRoot: err={0:?}")]
     UnexpectedConsensusStorageRoot(TryFromSliceError),
-    #[error("UnexpectedOutputRoot: err={0:?}")]
-    UnexpectedOutputRoot(TryFromSliceError),
+    #[error("UnexpectedSuperRoot: err={0:?}")]
+    UnexpectedSuperRoot(TryFromSliceError),
     #[error("MissingTrustLevel")]
     MissingTrustLevel,
     #[error("MissingForkParameters")]
@@ -81,12 +81,20 @@ pub enum Error {
     MissingAccountUpdate,
     #[error("UnexpectedEmptyDerivations")]
     UnexpectedEmptyDerivations,
+    #[error("UnexpectedTrustedSuperRoot: request={0:?} consensus={1:?}")]
+    UnexpectedTrustedSuperRoot(B256, B256),
+    #[error("UnexpectedSuperRootTimestamp: super_root={0} header={1}")]
+    UnexpectedSuperRootTimestamp(u64, u64),
+    #[error("UnexpectedClaimedL2BlockNumber: claimed={0} header={1}")]
+    UnexpectedClaimedL2BlockNumber(u64, u64),
+    #[error("MissingTargetL1Origin")]
+    MissingTargetL1Origin,
     #[error("UnexpectedTrustedOutputRoot: request={0:?} consensus={1:?}")]
     UnexpectedTrustedOutputRoot(B256, B256),
-    #[error("UnexpectedAgreedL2HeadOutput: err={0:?}")]
-    UnexpectedAgreedL2HeadOutput(TryFromSliceError),
-    #[error("UnexpectedL2OutputRoot: err={0:?}")]
-    UnexpectedL2OutputRoot(TryFromSliceError),
+    #[error("UnexpectedAgreedPreState: err={0:?}")]
+    UnexpectedAgreedPreState(TryFromSliceError),
+    #[error("UnexpectedClaimedPostState: err={0:?}")]
+    UnexpectedClaimedPostState(TryFromSliceError),
     #[error("L1VerifyUpdatesError: err={0:?}")]
     L1VerifyUpdatesError(L1VerifyError),
     #[error("L1ConsensusError: err={0:?}")]
